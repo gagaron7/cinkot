@@ -1,15 +1,15 @@
-// Cinkot v2 – herní logika bez DOM (prohlížeč i headless simulace)
+// Cinkot v3 – herní logika bez DOM (prohlížeč i headless simulace)
 import { MACHINES, TIERS, MAXT, UPS, META, metaCost, goalOf, machScale, buildMachine, VK } from './data.js';
 import { World } from './physics.js';
 
 export const DT = 1 / 120;
 export const SAVE_KEY = 'cinkot_v1';
-export const P = { coinB: 25, coinG: 1.06, mergeB: 15, mergeT: 2.6, mergeN: 1.1, padS: 1, upS: 0.5, startCash: 75, infl: 1.25, mInfl: 0.5, goalMul: 1, valS: 0.3 };
+export const P = { coinB: 25, coinG: 1.50, mergeB: 24, mergeT: 2.6, mergeN: 1.36, padS: 1, padG: 1.88, upS: 3.0, startCash: 75, goalMul: 1, valS: 0.3 };
 const PADS = [60, 140, 300, 600, 1100, 2000, 3600, 6400, 11000, 19000];
 
 export function newState() {
   return {
-    v: 2, m: 0, best: 0, cash: 0, prog: 0, stage: 0, done: {}, up: {}, padsN: 0, coins: [], disc: [],
+    v: 3, m: 0, best: 0, cash: 0, prog: 0, stage: 0, done: {}, up: {}, padsN: 0, coins: [], disc: [],
     bought: 0, merged: 0, ms: 0, buys: 0,
     cores: 0, life: 0, meta: {}, prest: 0, rate: 0, ts: Date.now(), playT: 0, goldT: 40,
     set: { snd: 1, shake: 1 }, seen: {}, st: { hits: 0, merges: 0, gold: 0, taps: 0 }, fresh: 1, tut: 0,
@@ -56,7 +56,7 @@ export class Engine {
   }
   get goal() { return goalOf(this.s.m, this.mach.endless ? this.s.stage : 0) * P.goalMul * (1 + (this.s.prest || 0)); }
   get sc() { return machScale(this.s.m); }
-  get infl() { return Math.pow(P.infl, this.s.buys || 0) * (1 + (this.s.prest || 0)); }
+  get prestF() { return 1 + (this.s.prest || 0); }
   get bt() { return this.mach.bt; }
   applyBounce() { this.w.e = Math.min(0.997, 0.92 + this.ul('bounce') * 0.009 + this.ml('bounce') * 0.006); }
 
@@ -69,21 +69,21 @@ export class Engine {
   coinVal(c) { return P.valS * VK[this.s.m] * Math.pow(3, c.t - this.bt) * this.sc * this.cashMul * c.mu * (this.frenzy > 0 ? 3 : 1); }
   get cap() { return Math.min(60, 10 + this.ul('cap') * 3 + this.ml('cap') * 3); }
   get count() { return this.w.coins.length; }
-  coinCost() { if (this.count === 0) return 0; return Math.ceil(P.coinB * this.sc * this.infl * Math.pow(P.coinG, this.s.bought) * (1 - 0.08 * this.ml('coin'))); }
+  coinCost() { if (this.count === 0) return 0; return Math.ceil(P.coinB * this.sc * this.prestF * Math.pow(P.coinG, this.s.bought) * (1 - 0.08 * this.ml('coin'))); }
   mergeCostT(t) {
     const k = t - this.bt;
-    return Math.ceil(P.mergeB * this.sc * Math.pow(this.infl, P.mInfl) * Math.pow(P.mergeT, k) * Math.pow(P.mergeN, this.s.merged) * (1 - 0.1 * this.ul('mdisc')) * (1 - 0.08 * this.ml('coin')));
+    return Math.ceil(P.mergeB * this.sc * this.prestF * Math.pow(P.mergeT, k) * Math.pow(P.mergeN, this.s.merged) * (1 - 0.1 * this.ul('mdisc')) * (1 - 0.08 * this.ml('coin')));
   }
   mergeCost() { const p = this.findPair(); return p ? this.mergeCostT(p[2]) : Infinity; }
   padCost() {
     const n = this.s.padsN; const b = n < PADS.length ? PADS[n] : PADS[PADS.length - 1] * Math.pow(1.8, n - PADS.length + 1);
-    return Math.ceil(b * P.padS * this.sc * this.infl * (1 - 0.1 * this.ml('pad')));
+    return Math.ceil(b * P.padS * this.sc * this.prestF * Math.pow(P.padG, n) * (1 - 0.1 * this.ml('pad')));
   }
   get padMax() { return this.mach.pads.length; }
   get padMul() { return 2 + 0.5 * this.ul('padv'); }
   upDef(id) { return UPS.find((x) => x.id === id); }
   upMax(id) { return this.upDef(id).max; }
-  upCost(id) { const u = this.upDef(id); return Math.ceil(u.base * P.upS * this.sc * this.infl * Math.pow(u.g, this.ul(id))); }
+  upCost(id) { const u = this.upDef(id); return Math.ceil(u.base * P.upS * this.sc * this.prestF * Math.pow(u.g, this.ul(id))); }
   // stav uzlu: ok | cost | max | lock (rodič) | mach (stroj)
   upState(id) {
     const u = this.upDef(id), l = this.ul(id);
@@ -243,7 +243,7 @@ export function loadState(raw) {
   if (raw) {
     try {
       const o = JSON.parse(raw);
-      if (o && o.v === 2) Object.assign(s, o, { set: Object.assign(s.set, o.set), st: Object.assign(s.st, o.st) });
+      if (o && (o.v === 2 || o.v === 3)) Object.assign(s, o, { v: 3, set: Object.assign(s.set, o.set), st: Object.assign(s.st, o.st) });
       else if (o && o.v === 1) {
         // v1 → v2: nová ekonomika, postup ve strojích se resetuje; sbírka, nastavení a statistiky zůstávají, jádra se vrací
         migrated = true;

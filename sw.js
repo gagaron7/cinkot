@@ -1,5 +1,5 @@
-const CACHE = 'cinkot-v2';
-const FILES = ['./', 'index.html', 'css/style.css?v=2', 'js/main.js?v=2', 'js/data.js', 'js/engine.js', 'js/physics.js', 'js/render.js', 'js/audio.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'cinkot-v3';
+const FILES = ['./', 'index.html', 'css/style.css?v=3', 'js/main.js?v=3', 'js/data.js', 'js/engine.js', 'js/physics.js', 'js/render.js', 'js/audio.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

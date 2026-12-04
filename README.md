@@ -8,6 +8,6 @@ Idle hra pro mobil (HTML5 PWA, bez buildu). Mince se odrážejí v šachtě, ka�
 
 ## v2
 - Nový vzhled (sklo, gradienty podle stroje, velké spodní tlačítko s cenou a ETA), stromy vylepšení (symboly + čísla, detail po klepnutí).
-- Pozvolná ekonomika: placené slučování, inflace cen s každým nákupem, nižší cíle. Bot klepající co 3–5 s: ~4–5 min na stroj, ~45 min na celou cestu.
+- Pozvolná ekonomika: placené slučování, každá položka zdražuje jen sama sebe. Bot klepající co 3–5 s: ~3–5 min na stroj, ~40 min na celou cestu.
 - Kruhové stroje 7–10 jsou stadion, který se natáhne podle výšky telefonu.
 - Uložení z v1 se převede (sbírka zůstane, za starý postup jsou jádra).
