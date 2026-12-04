@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Cinkot – mincová lavina</title>
+<meta name="description" content="Idle hra: mince se odrážejí, každý náraz vydělává. Slučuj, stav podložky a dobývej vesmír.">
+<meta name="theme-color" content="#0d1124">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cinkot">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="r1">
+      <div id="mname"><span id="mico">🏠</span><span id="mtxt">1 · Garáž</span></div>
+      <div id="cash">$0</div>
+      <div class="ib"><button id="bfull" aria-label="Celá obrazovka">⛶</button><button id="bset" aria-label="Nastavení">⚙</button></div>
+    </div>
+    <div id="bar"><div id="barf"></div><span id="barl"></span></div>
+  </header>
+  <div id="stage"><canvas id="cv"></canvas><div id="banner"></div><button id="bnext" class="hidden">DALŠÍ STROJ ▶</button></div>
+  <div id="ctrl">
+    <button id="bcoin" class="big"><b>+ MINCE</b><small id="pcoin">$35</small></button>
+    <button id="bmerge" class="big"><b>SLOUČIT</b><small id="pmerge">—</small></button>
+    <button id="bpad" class="big"><b>+ PODLOŽKA</b><small id="ppad">$80</small></button>
+  </div>
+  <nav id="nav">
+    <button data-p="up" id="nup">🛠 Vylepšení</button>
+    <button data-p="meta" id="nmeta">🔥 Přetavení</button>
+    <button data-p="col">📖 Sbírka</button>
+    <button data-p="road">🗺 Cesta</button>
+  </nav>
+</div>
+<div id="sheet" class="hidden"><div class="sh-in"><div class="sh-head"><h2 id="sh-t"></h2><button id="sh-x">✕</button></div><div id="sh-b"></div></div></div>
+<div id="modal" class="hidden"><div class="md"><div id="md-b"></div><div id="md-btns"></div></div></div>
+<div id="toast"></div>
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>

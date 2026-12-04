@@ -1,0 +1,195 @@
+// Cinkot – data: tiery, stroje, vylepšení, strom Přetavení, formátování čísel
+export const W = 360, H = 480;
+
+export const TIERS = [
+  { n: 'Měď',          c: '#c97b3d', c2: '#f4b27a', k: 'metal' },
+  { n: 'Bronz',        c: '#b3822f', c2: '#f0cd7a', k: 'metal' },
+  { n: 'Stříbro',      c: '#bfc9d6', c2: '#ffffff', k: 'metal' },
+  { n: 'Zlato',        c: '#ffc61e', c2: '#fff2a8', k: 'metal' },
+  { n: 'Smaragd',      c: '#19c97a', c2: '#aaffd9', k: 'gem' },
+  { n: 'Safír',        c: '#2f6bff', c2: '#a9c4ff', k: 'gem' },
+  { n: 'Rubín',        c: '#ee2447', c2: '#ffb0bd', k: 'gem' },
+  { n: 'Diamant',      c: '#7fe3ff', c2: '#ffffff', k: 'gem' },
+  { n: 'Meteorit',     c: '#6d5b52', c2: '#ff9a52', k: 'rock' },
+  { n: 'Planeta',      c: '#2a9bff', c2: '#6ee08a', k: 'planet' },
+  { n: 'Hvězda',       c: '#ffe14a', c2: '#ffffff', k: 'star' },
+  { n: 'Černá díra',   c: '#1a0b33', c2: '#b45cff', k: 'hole' },
+  { n: 'Galaxie',      c: '#8a5cff', c2: '#ff7ad9', k: 'galaxy' },
+  { n: 'Supernova',    c: '#ff6a2b', c2: '#fff0a0', k: 'nova' },
+  { n: 'Vesmír',       c: '#10153a', c2: '#69e6ff', k: 'cosmos' },
+  { n: 'Multivesmír',  c: '#ffffff', c2: '#ff5ad0', k: 'multi' },
+];
+export const MAXT = TIERS.length - 1;
+export const tierR = (t) => 8 + t * 0.72;
+
+const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+export function fmt(n) {
+  if (!isFinite(n)) return '∞';
+  if (n < 0) return '-' + fmt(-n);
+  if (n < 1000) return n < 10 && Math.abs(n - Math.round(n)) > 0.05 ? n.toFixed(1) : String(Math.floor(n + 1e-9));
+  let e = Math.floor(Math.log10(n) / 3);
+  let m = n / Math.pow(10, e * 3);
+  if (m >= 999.95) { e++; m = 1; }
+  let s;
+  if (e < SUF.length) s = SUF[e];
+  else { const i = e - SUF.length; s = String.fromCharCode(97 + Math.floor(i / 26) % 26) + String.fromCharCode(97 + i % 26); }
+  return (m < 10 ? m.toFixed(2) : m < 100 ? m.toFixed(1) : m.toFixed(0)) + s;
+}
+export function fmtTime(s) {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  if (h) return h + ' h ' + m + ' min';
+  if (m) return m + ' min ' + (s % 60) + ' s';
+  return s + ' s';
+}
+
+// ---------- geometrie ----------
+const poly = (pts, close = false) => {
+  const o = [];
+  for (let i = 0; i < pts.length - 1; i++) o.push([...pts[i], ...pts[i + 1]]);
+  if (close) o.push([...pts[pts.length - 1], ...pts[0]]);
+  return o;
+};
+const box = (x1, x2, top, bot, ch = 28) => poly([[x1, top], [x1, bot - ch], [x1 + ch, bot], [x2 - ch, bot], [x2, bot - ch], [x2, top], [x1, top]]);
+const circ = (cx, cy, R, n = 48) => { const p = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; p.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]); } return poly(p, true); };
+const ringSlots = (cx, cy, radii, n = 8) => { const o = []; for (let i = 0; i < n; i++) { const r = radii[i % radii.length]; const a = -Math.PI / 2 + (i + 0.5) / n * Math.PI * 2 + (i % 2 ? 0.15 : 0); o.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, a: a + Math.PI / 2, len: 50 }); } return o; };
+
+const DOWN = { type: 'down', g: 900 };
+const radial = (g) => ({ type: 'radial', cx: 180, cy: 240, g });
+const RVIEW = { x: 0, y: 55, w: 360, h: 370 };
+const DVIEW = { x: 0, y: 0, w: 360, h: 480 };
+
+export const MACHINES = [
+  {
+    id: 'garaz', name: 'Garáž', ico: '🏠', view: DVIEW, gravity: DOWN, spawn: { x: 180, y: 52 },
+    bg: ['#2a3350', '#161c30'], accent: '#7fb2ff',
+    segs: box(50, 310, 30, 450),
+    pads: [{ x: 108, y: 385, a: -0.35, len: 54 }, { x: 252, y: 345, a: 0.35, len: 54 }, { x: 180, y: 300, a: 0, len: 54 }, { x: 105, y: 235, a: 0.3, len: 54 }, { x: 255, y: 205, a: -0.3, len: 54 }, { x: 180, y: 155, a: 0, len: 54 }, { x: 100, y: 120, a: -0.25, len: 46 }, { x: 260, y: 110, a: 0.25, len: 46 }],
+    intro: 'Tvoje první mincovna. Garáž, jedna pohodlná šachta a pár mincí. Každý odraz je výplata.',
+    gmul: 1,
+  },
+  {
+    id: 'dilna', name: 'Dílna', ico: '🔧', view: DVIEW, gravity: DOWN, spawn: { x: 180, y: 52 },
+    bg: ['#3a3326', '#1d1a12'], accent: '#ffc46b',
+    segs: [...box(30, 330, 30, 450), [30, 170, 150, 215], [330, 290, 215, 335], [30, 330, 105, 362]],
+    spinners: [{ x: 180, y: 408, r1: -42, r2: 42, w: 2.4 }],
+    pads: [{ x: 200, y: 140, a: 0.25, len: 54 }, { x: 80, y: 280, a: -0.3, len: 50 }, { x: 290, y: 240, a: 0.3, len: 50 }, { x: 180, y: 300, a: 0, len: 50 }, { x: 60, y: 110, a: 0.2, len: 46 }, { x: 305, y: 130, a: -0.3, len: 46 }, { x: 150, y: 370, a: 0.35, len: 46 }, { x: 255, y: 400, a: -0.35, len: 46 }],
+    intro: 'Dílna! Uprostřed se točí šroubovák, který mince rozhazuje. Nově máš vylepšení: odrazivost, hodnotu nárazů a kapacitu.',
+    gmul: 1.3,
+  },
+  {
+    id: 'tovarna', name: 'Továrna', ico: '🏭', view: DVIEW, gravity: DOWN, spawn: { x: 150, y: 52 },
+    bg: ['#2e3a3a', '#141c1c'], accent: '#6be0c4',
+    segs: [...box(30, 330, 30, 450), [296, 140, 296, 400], [40, 395, 296, 446], [296, 30, 330, 72], [30, 175, 130, 215], [250, 150, 296, 175]],
+    fans: [{ x: 296, y: 60, w: 34, h: 390, ax: 0, ay: -1750 }],
+    gates: [{ x: 50, y: 262, w: 230, h: 16, m: 2 }],
+    pads: [{ x: 170, y: 340, a: -0.2, len: 54 }, { x: 80, y: 300, a: 0.3, len: 50 }, { x: 240, y: 210, a: -0.25, len: 50 }, { x: 180, y: 140, a: 0.15, len: 54 }, { x: 80, y: 110, a: 0.3, len: 46 }, { x: 70, y: 235, a: -0.25, len: 44 }, { x: 215, y: 300, a: 0.3, len: 46 }, { x: 150, y: 220, a: 0, len: 44 }],
+    intro: 'Továrna: vpravo ventilátor vyfoukne mince zpátky nahoru a pás ×2 uprostřed zdvojnásobí hodnotu nárazů všem, kdo jím propadnou.',
+    gmul: 1.7,
+  },
+  {
+    id: 'mesto', name: 'Město', ico: '🏙️', view: DVIEW, gravity: DOWN, spawn: { x: 180, y: 52 },
+    bg: ['#1e2b4a', '#0b1226'], accent: '#ffd96b',
+    segs: [...box(30, 330, 30, 450), [30, 400, 30, 450], [30, 400, 90, 400], [90, 400, 90, 450], [150, 330, 150, 450], [150, 330, 200, 330], [200, 330, 200, 450], [260, 400, 260, 450], [260, 400, 320, 400], [320, 400, 320, 450]],
+    portals: [{ a: { x: 120, y: 428, ang: -Math.PI / 2 }, b: { x: 70, y: 105, ang: 0.9 }, r: 17, col: '#ff8a3d' }, { a: { x: 230, y: 428, ang: -Math.PI / 2 }, b: { x: 290, y: 105, ang: 2.2 }, r: 17, col: '#3dd0ff' }],
+    gates: [{ x: 40, y: 232, w: 280, h: 16, m: 3 }],
+    pads: [{ x: 180, y: 300, a: 0, len: 52 }, { x: 80, y: 340, a: -0.3, len: 48 }, { x: 280, y: 340, a: 0.3, len: 48 }, { x: 110, y: 200, a: 0.3, len: 48 }, { x: 250, y: 190, a: -0.3, len: 48 }, { x: 180, y: 150, a: 0, len: 48 }, { x: 60, y: 270, a: 0.25, len: 40 }, { x: 300, y: 270, a: -0.25, len: 40 }],
+    intro: 'Město! Mezi budovami číhají portály: mince spadne do mezery a vyletí nahoře u střech. Pás ×3 počká v půli výšky.',
+    gmul: 2.2,
+  },
+  {
+    id: 'lab', name: 'Laboratoř', ico: '🧪', view: DVIEW, gravity: DOWN, spawn: { x: 180, y: 52 },
+    bg: ['#2b2547', '#120e24'], accent: '#c78bff',
+    segs: [...box(40, 320, 30, 450), [40, 150, 128, 188], [320, 150, 232, 188]],
+    lasers: [{ y: 232, x1: 44, x2: 316, period: 5, on: 1.5, phase: 0, mult: 10 }, { y: 316, x1: 44, x2: 316, period: 5, on: 1.5, phase: 1.7, mult: 10 }, { y: 394, x1: 44, x2: 316, period: 5, on: 1.5, phase: 3.4, mult: 10 }],
+    magnets: [{ x: 180, y: 290, R: 120, f: 1500, period: 7, on: 2.6 }],
+    pads: [{ x: 180, y: 120, a: 0, len: 48 }, { x: 90, y: 270, a: 0.3, len: 46 }, { x: 270, y: 270, a: -0.3, len: 46 }, { x: 180, y: 345, a: 0, len: 52 }, { x: 80, y: 110, a: 0.25, len: 40 }, { x: 280, y: 110, a: -0.25, len: 40 }, { x: 100, y: 420, a: -0.3, len: 44 }, { x: 260, y: 420, a: 0.3, len: 44 }],
+    intro: 'Laboratoř: lasery se střídavě zapínají a zásah dá ×10 bonus. Uprostřed pulzuje magnet, který mince stahuje do chaotické kupy.',
+    gmul: 2.9,
+  },
+  {
+    id: 'mesic', name: 'Měsíc', ico: '🌙', view: DVIEW, gravity: { type: 'down', g: 380 }, spawn: { x: 180, y: 52 },
+    bg: ['#1a1a2c', '#06060f'], accent: '#d8def0',
+    segs: box(20, 340, 30, 450),
+    posts: [{ x: 80, y: 452, r: 26, e: 1.05 }, { x: 180, y: 454, r: 32, e: 1.05 }, { x: 280, y: 452, r: 26, e: 1.05 }, { x: 80, y: 28, r: 26, e: 1.05 }, { x: 180, y: 26, r: 32, e: 1.05 }, { x: 280, y: 28, r: 26, e: 1.05 }, { x: 130, y: 290, r: 14, e: 1.05 }, { x: 235, y: 235, r: 14, e: 1.05 }],
+    flip: { every: 24, dur: 5 },
+    pads: [{ x: 130, y: 380, a: -0.2, len: 54 }, { x: 240, y: 360, a: 0.2, len: 54 }, { x: 180, y: 190, a: 0, len: 54 }, { x: 70, y: 220, a: 0.3, len: 48 }, { x: 300, y: 170, a: -0.3, len: 48 }, { x: 60, y: 120, a: 0.2, len: 44 }, { x: 180, y: 330, a: 0, len: 44 }, { x: 300, y: 300, a: -0.2, len: 44 }],
+    intro: 'Měsíc: nízká gravitace, mince létají vysoko. Každých pár vteřin se gravitace OBRÁTÍ a mince spadnou na strop. Bumpery v kráterech je odpalují.',
+    gmul: 4,
+  },
+  {
+    id: 'planeta', name: 'Planeta', ico: '🪐', view: RVIEW, gravity: radial(900), spawn: { x: 180, y: 95 },
+    bg: ['#102342', '#050a18'], accent: '#6ee08a',
+    segs: circ(180, 240, 168),
+    posts: [{ x: 180, y: 240, r: 46, e: 0.95, kind: 'planet' }],
+    pads: ringSlots(180, 240, [98, 132]),
+    intro: 'Planeta! Gravitace míří do středu světa a mince krouží kolem tvé vlastní planety. Chaos ve třech rozměrech skoro.',
+    gmul: 5.2,
+  },
+  {
+    id: 'hvezda', name: 'Hvězda', ico: '☀️', view: RVIEW, gravity: radial(1000), spawn: { x: 180, y: 95 },
+    bg: ['#3a1608', '#0e0402'], accent: '#ffb347',
+    segs: circ(180, 240, 168),
+    posts: [{ x: 180, y: 240, r: 32, e: 1.1, kind: 'sun' }],
+    spinners: [{ x: 180, y: 240, r1: 62, r2: 112, w: 1.15, phase: 0 }, { x: 180, y: 240, r1: 62, r2: 112, w: 1.15, phase: Math.PI }],
+    rgates: [{ cx: 180, cy: 240, r1: 124, r2: 142, m: 5 }],
+    pads: ringSlots(180, 240, [88, 150]),
+    intro: 'Hvězda! Slunce odpaluje mince a kolem obíhají dvě ramena. Plazmový prstenec u okraje dává ×5.',
+    gmul: 7,
+  },
+  {
+    id: 'galaxie', name: 'Galaxie', ico: '🌌', view: RVIEW, gravity: radial(260), spawn: { x: 180, y: 95 },
+    bg: ['#1b0f3a', '#06020f'], accent: '#d98bff',
+    segs: circ(180, 240, 168),
+    hole: { x: 180, y: 240, r: 20, R: 135, f: 1700, swirl: 520, mult: 25, exits: [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + 0.6; return { x: 180 + Math.cos(a) * 150, y: 240 + Math.sin(a) * 150, ang: a + Math.PI * 0.8 }; }) },
+    rgates: [{ cx: 180, cy: 240, r1: 88, r2: 104, m: 3 }],
+    pads: ringSlots(180, 240, [128, 62], 8),
+    intro: 'Galaxie! Uprostřed číhá černá díra. Co spadne za horizont událostí, vyletí kvazarem a zaplatí ×25. Mince tu opravdu zpívají.',
+    gmul: 9,
+  },
+  {
+    id: 'multi', name: 'Multivesmír', ico: '♾️', view: RVIEW, gravity: radial(500), spawn: { x: 180, y: 95 },
+    bg: ['#2a0f3a', '#02030c'], accent: '#ff7ad9', endless: true,
+    segs: circ(180, 240, 168),
+    hole: { x: 180, y: 240, r: 18, R: 120, f: 1500, swirl: 400, mult: 40, exits: [0, 1, 2].map(i => { const a = i * Math.PI * 2 / 3 + 1; return { x: 180 + Math.cos(a) * 152, y: 240 + Math.sin(a) * 152, ang: a + Math.PI * 0.85 }; }) },
+    spinners: [{ x: 180, y: 240, r1: 40, r2: 90, w: -1.6, phase: 0 }],
+    rgates: [{ cx: 180, cy: 240, r1: 122, r2: 140, m: 5 }],
+    portals: [{ a: { x: 90, y: 140, ang: 0.5 }, b: { x: 270, y: 340, ang: Math.PI + 0.5 }, r: 14, col: '#69e6ff' }],
+    pads: ringSlots(180, 240, [100, 145], 8),
+    intro: 'Multivesmír: konec? Ne. Vesmír je jen další mincovní stroj. Cíle tu rostou do nekonečna, ať vydrží tvoje mince.',
+    gmul: 12,
+  },
+];
+
+export const BASE_GOAL = 5000;
+export const machMul = (m) => Math.pow(6, m);
+export const GOALS = [1.2e4, 1.5e9, 3.5e11, 9e12, 1.5e14, 2e14, 8e14, 1.6e16, 1.1e17, 2e18];
+export const goalOf = (m, stage = 0) => GOALS[m] * Math.pow(6, stage);
+
+// ---------- vylepšení stroje (resetují se s každým strojem) ----------
+export const UPS = [
+  { id: 'bounce', name: 'Odrazivost', ico: '🏀', unlock: 1, max: 8, base: 120, g: 1.95, d: (l) => `Mince se odráží déle (${(88 + l * 1.4).toFixed(0)} %)` },
+  { id: 'hit', name: 'Hodnota nárazu', ico: '💥', unlock: 1, max: 12, base: 160, g: 2.5, d: (l) => `Každý náraz ×${(Math.pow(1.35, l)).toFixed(1)}` },
+  { id: 'cap', name: 'Kapacita mincí', ico: '🪙', unlock: 1, max: 14, base: 220, g: 1.75, d: (l) => `Až ${12 + l * 6} mincí najednou` },
+  { id: 'padv', name: 'Hodnota podložek', ico: '🟦', unlock: 2, max: 10, base: 300, g: 2.2, d: (l) => `Podložky platí ×${2 + l}` },
+  { id: 'amerge', name: 'Automatické slučování', ico: '🧲', unlock: 2, max: 6, base: 700, g: 3.2, d: (l) => l ? `Každých ${(9 * Math.pow(0.78, l - 1)).toFixed(1)} s` : 'Vypnuto' },
+  { id: 'aspawn', name: 'Automatické mince', ico: '🤖', unlock: 3, max: 6, base: 900, g: 3.2, d: (l) => l ? `Každých ${(7 * Math.pow(0.78, l - 1)).toFixed(1)} s, když máš na to` : 'Vypnuto' },
+  { id: 'gold', name: 'Zlatý magnet', ico: '✨', unlock: 4, max: 6, base: 1200, g: 2.6, d: (l) => `Zlatý žeton každých ~${Math.round(75 * Math.pow(0.85, l))} s` },
+];
+
+// ---------- strom Přetavení ----------
+export const META = [
+  { id: 'hit', br: 'Mince', name: 'Pevnější mince', ico: '💪', max: 10, base: 2, g: 1.7, d: (l) => `+${l * 25} % ke každému nárazu` },
+  { id: 'start', br: 'Mince', name: 'Štědrý start', ico: '🎁', max: 6, base: 3, g: 1.6, req: 'hit', d: (l) => `${l} mincí zdarma na startu stroje` },
+  { id: 'gold', br: 'Mince', name: 'Zlatá horečka', ico: '🌟', max: 5, base: 4, g: 1.8, req: 'start', d: (l) => `Zlaté žetony častěji a horečka +${l * 4} s` },
+  { id: 'mult', br: 'Mince', name: 'Kosmický násobič', ico: '🌠', max: 6, base: 10, g: 2.5, req: 'gold', d: (l) => `Všechny příjmy ×${Math.pow(1.5, l).toFixed(1)}` },
+  { id: 'skip', br: 'Stroje', name: 'Raketový start', ico: '🚀', max: 6, base: 8, g: 2.2, d: (l) => l ? `Nový běh začíná ve stroji ${l + 1}` : 'Přeskoč první stroje' },
+  { id: 'pad', br: 'Stroje', name: 'Rychlá stavba', ico: '🏗️', max: 5, base: 3, g: 1.8, req: 'skip', d: (l) => `Podložky o ${l * 12} % levnější` },
+  { id: 'coin', br: 'Stroje', name: 'Levné mince', ico: '🏷️', max: 5, base: 3, g: 1.8, req: 'pad', d: (l) => `Nové mince o ${l * 8} % levnější` },
+  { id: 'cap', br: 'Automat', name: 'Větší stroj', ico: '📦', max: 8, base: 3, g: 1.7, d: (l) => `+${l * 6} mincí kapacity` },
+  { id: 'bounce', br: 'Automat', name: 'Pružné mince', ico: '🎾', max: 6, base: 4, g: 1.8, req: 'cap', d: (l) => `Odrazivost +${l} %` },
+  { id: 'auto', br: 'Automat', name: 'Automatizace', ico: '⚙️', max: 5, base: 6, g: 2.0, req: 'bounce', d: (l) => l ? (l === 1 ? 'Auto-slučování od začátku každého stroje' : l === 2 ? '+ automatické mince od začátku' : `Automaty o ${(l - 2) * 15} % rychlejší`) : 'Automaty hned od stroje 1' },
+  { id: 'off', br: 'Automat', name: 'Noční směna', ico: '🌙', max: 4, base: 3, g: 1.8, d: (l) => `Offline výdělek ${Math.round((0.4 + l * 0.15) * 100)} % a až ${2 + l * 2} h` },
+];
+export const metaCost = (n, l) => Math.ceil(n.base * Math.pow(n.g, l));
+export const TWITCH = 0;
