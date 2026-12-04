@@ -50,7 +50,7 @@ export class Engine {
   }
   get goal() { return goalOf(this.s.m, this.mach.endless ? this.s.stage : 0); }
   get mmul() { return machMul(this.s.m); }
-  applyBounce() { this.w.e = 0.88 + this.ul('bounce') * 0.014 + this.ml('bounce') * 0.01; }
+  applyBounce() { this.w.e = Math.min(0.997, 0.92 + this.ul('bounce') * 0.009 + this.ml('bounce') * 0.005); }
 
   // ---------- ekonomika ----------
   get cashMul() {
@@ -87,8 +87,9 @@ export class Engine {
     if (t === 'hit') {
       const co = a, x = b, y = c, kind = d, spd = e, o = f;
       let v;
-      if (kind === 'coin') v = (this.coinVal(co) + this.coinVal(o)) * 0.25;
-      else { v = this.coinVal(co); if (kind === 'pad') v *= this.padMul; else if (kind === 'bumper' || kind === 'sun') v *= 3; }
+      const sf = Math.max(0.45, Math.min(2.2, 0.4 + spd / 500));
+      if (kind === 'coin') v = (this.coinVal(co) + this.coinVal(o)) * 0.25 * sf;
+      else { v = this.coinVal(co) * sf; if (kind === 'pad') v *= this.padMul; else if (kind === 'bumper' || kind === 'sun') v *= 3; }
       this.earn(v, x, y, kind, co);
     } else if (t === 'laser') { const v = this.coinVal(a) * c * 1; this.earn(v, a.x, c === 0 ? 0 : b, 'laser', a); this.H('laser', a.x, b, v); }
     else if (t === 'gate') this.H('gate', a, b);
@@ -110,21 +111,22 @@ export class Engine {
   noteDisc(t) {
     const s = this.s; if (!s.disc[t]) { s.disc[t] = 1; if (t > 0) this.H('discover', t); }
   }
-  findPair() {
+  findPair(low = false) {
     const by = {};
     for (const c of this.w.coins) if (!c.mg && c.t < MAXT) (by[c.t] = by[c.t] || []).push(c);
-    for (let t = MAXT - 1; t >= 0; t--) if (by[t] && by[t].length >= 2) {
+    for (let k = 0; k < MAXT; k++) { const t = low ? k : MAXT - 1 - k; if (by[t] && by[t].length >= 2) {
       const l = by[t], a = l[0]; let b = l[1], bd = 1e9;
       for (let i = 1; i < l.length; i++) { const d = Math.hypot(l[i].x - a.x, l[i].y - a.y); if (d < bd) { bd = d; b = l[i]; } }
       return [a, b, t];
-    }
+    } }
     return null;
   }
-  mergeBest() {
-    const p = this.findPair(); if (!p) return false;
+  mergeBest(manual = true) {
+    const p = this.findPair(!manual && this.count >= this.cap * 0.7); if (!p) return false;
     const [a, b, t] = p; a.mg = b.mg = true;
-    this.merges.push({ a, b, t, k: 0, ax: a.x, ay: a.y, bx: b.x, by: b.y });
-    this.comboT = 2.2; this.combo++; this.s.st.merges++;
+    this.merges.push({ a, b, t, k: 0, ax: a.x, ay: a.y, bx: b.x, by: b.y, manual });
+    if (manual) { this.comboT = 2.2; this.combo++; }
+    this.s.st.merges++;
     this.H('mergestart', a, b, t, this.combo); return true;
   }
   addPad() {
@@ -188,12 +190,12 @@ export class Engine {
         w.remove(q.a); w.remove(q.b); this.merges.splice(i, 1);
         const nt = q.t + 1, c = w.spawn(nt, mx, my, (Math.random() - 0.5) * 120, -260);
         const isNew = !s.disc[nt]; this.noteDisc(nt);
-        this.H('merge', c, nt, this.combo, isNew);
+        this.H('merge', c, nt, q.manual ? this.combo : 0, isNew, q.manual);
       }
     }
     // auto-systémy
-    const ai = this.amInt; if (ai) { this.amT += dt; if (this.amT >= ai) { this.amT = 0; if (this.merges.length < 3) this.mergeBest(); } }
-    const si = this.asInt; if (si) { this.asT += dt; if (this.asT >= si) { this.asT = 0; if (this.canAddCoin() && s.cash > this.coinCost() * 1.5) this.addCoin(); } }
+    const ai = this.amInt; if (ai) { this.amT += dt; if (this.amT >= ai) { this.amT = 0; if (this.merges.length < 3) this.mergeBest(false); } }
+    const si = this.asInt; if (si) { this.asT += dt; if (this.asT >= si) { this.asT = 0; if (this.count < this.cap * 0.6 && this.canAddCoin() && s.cash > this.coinCost() * 1.5) this.addCoin(); } }
     // zlatý žeton
     if (this.gold) { const g = this.gold; g.t += dt; g.x = g.x0 + g.dir * g.t * 55; g.y = g.y0 + Math.sin(g.t * 2.2) * 40; if (g.t > 9) this.gold = null; }
     else if (s.m >= 1 || s.playT > 60) { s.goldT -= dt; if (s.goldT <= 0) { s.goldT = this.goldInt * (0.7 + Math.random() * 0.6); const v = this.mach.view, d = Math.random() < 0.5 ? 1 : -1; this.gold = { x0: d > 0 ? v.x - 20 : v.x + v.w + 20, y0: v.y + v.h * (0.3 + Math.random() * 0.3), dir: d, t: 0, x: 0, y: 0 }; this.H('goldspawn'); } }

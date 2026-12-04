@@ -15,7 +15,7 @@ export class World {
     this.hole = m.hole || null; this.view = m.view;
     this.gs = 1; this.flipT = 0; this.flipWarn = false; this.flipOn = false;
     const g = m.gravity; this.g = g.g; this.radial = g.type === 'radial'; this.gc = g;
-    this.minB = Math.sqrt(2 * this.g * 20);
+    this.minB = Math.sqrt(2 * this.g * 55);
     this.laserOn = this.lasers.map(() => false);
     this.magOn = this.magnets.map(() => false);
     this.updSpin(0);
@@ -122,7 +122,7 @@ export class World {
     const vn = (c.vx - sx) * nx + (c.vy - sy) * ny;
     if (vn < 0) {
       const imp = -vn; let out = imp * e;
-      if (kind === 'pad') out = Math.max(imp * 1.12, 400);
+      if (kind === 'pad') out = Math.max(imp * 1.12, 520);
       else if (kind === 'spin') out = Math.max(imp * 0.95, 220);
       else if (imp > 22 && out < this.minB) out = this.minB;
       c.vx += (out - vn) * nx; c.vy += (out - vn) * ny;
@@ -137,7 +137,7 @@ export class World {
     c.x = p.x + nx * rr; c.y = p.y + ny * rr;
     const vn = c.vx * nx + c.vy * ny;
     if (vn < 0) {
-      const imp = -vn; const ee = p.e || e; let out = imp * ee; const mb = ee > 1 ? 330 : this.minB; if (imp > 22 && out < mb) out = mb;
+      const imp = -vn; const ee = p.e || e; let out = imp * ee; const mb = ee > 1 ? this.minB * 1.25 : this.minB; if (imp > 22 && out < mb) out = mb;
       c.vx += (out - vn) * nx; c.vy += (out - vn) * ny;
       if (imp > THR && c.hcd <= 0) { c.hcd = 0.045; this.on('hit', c, p.x + nx * p.r, p.y + ny * p.r, p.kind || (ee > 1 ? 'bumper' : 'wall'), imp, null); }
     }

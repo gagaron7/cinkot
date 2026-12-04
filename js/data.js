@@ -163,12 +163,12 @@ export const MACHINES = [
 
 export const BASE_GOAL = 5000;
 export const machMul = (m) => Math.pow(6, m);
-export const GOALS = [1.2e4, 1.5e9, 3.5e11, 9e12, 1.5e14, 2e14, 8e14, 1.6e16, 1.1e17, 2e18];
+export const GOALS = [1.2e4, 4e9, 3.5e11, 9e12, 1.5e14, 2e14, 8e14, 2.4e16, 1.5e17, 2e18];
 export const goalOf = (m, stage = 0) => GOALS[m] * Math.pow(6, stage);
 
 // ---------- vylepšení stroje (resetují se s každým strojem) ----------
 export const UPS = [
-  { id: 'bounce', name: 'Odrazivost', ico: '🏀', unlock: 1, max: 8, base: 120, g: 1.95, d: (l) => `Mince se odráží déle (${(88 + l * 1.4).toFixed(0)} %)` },
+  { id: 'bounce', name: 'Odrazivost', ico: '🏀', unlock: 1, max: 8, base: 120, g: 1.95, d: (l) => `Mince se odráží déle (${(92 + l * 0.9).toFixed(1)} %) a nárazy platí víc` },
   { id: 'hit', name: 'Hodnota nárazu', ico: '💥', unlock: 1, max: 12, base: 160, g: 2.5, d: (l) => `Každý náraz ×${(Math.pow(1.35, l)).toFixed(1)}` },
   { id: 'cap', name: 'Kapacita mincí', ico: '🪙', unlock: 1, max: 14, base: 220, g: 1.75, d: (l) => `Až ${12 + l * 6} mincí najednou` },
   { id: 'padv', name: 'Hodnota podložek', ico: '🟦', unlock: 2, max: 10, base: 300, g: 2.2, d: (l) => `Podložky platí ×${2 + l}` },
@@ -187,7 +187,7 @@ export const META = [
   { id: 'pad', br: 'Stroje', name: 'Rychlá stavba', ico: '🏗️', max: 5, base: 3, g: 1.8, req: 'skip', d: (l) => `Podložky o ${l * 12} % levnější` },
   { id: 'coin', br: 'Stroje', name: 'Levné mince', ico: '🏷️', max: 5, base: 3, g: 1.8, req: 'pad', d: (l) => `Nové mince o ${l * 8} % levnější` },
   { id: 'cap', br: 'Automat', name: 'Větší stroj', ico: '📦', max: 8, base: 3, g: 1.7, d: (l) => `+${l * 6} mincí kapacity` },
-  { id: 'bounce', br: 'Automat', name: 'Pružné mince', ico: '🎾', max: 6, base: 4, g: 1.8, req: 'cap', d: (l) => `Odrazivost +${l} %` },
+  { id: 'bounce', br: 'Automat', name: 'Pružné mince', ico: '🎾', max: 6, base: 4, g: 1.8, req: 'cap', d: (l) => `Odrazivost +${(l * 0.5).toFixed(1)} %` },
   { id: 'auto', br: 'Automat', name: 'Automatizace', ico: '⚙️', max: 5, base: 6, g: 2.0, req: 'bounce', d: (l) => l ? (l === 1 ? 'Auto-slučování od začátku každého stroje' : l === 2 ? '+ automatické mince od začátku' : `Automaty o ${(l - 2) * 15} % rychlejší`) : 'Automaty hned od stroje 1' },
   { id: 'off', br: 'Automat', name: 'Noční směna', ico: '🌙', max: 4, base: 3, g: 1.8, d: (l) => `Offline výdělek ${Math.round((0.4 + l * 0.15) * 100)} % a až ${2 + l * 2} h` },
 ];

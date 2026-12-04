@@ -33,7 +33,7 @@ function closeModal() { $('#modal').classList.add('hidden'); modalOpen = false; 
 // ---------- hooky z enginu ----------
 const H = eng.h;
 const popCol = (kind, c) => kind === 'pad' ? '#8fdcff' : kind === 'laser' ? '#ff7be5' : kind === 'hole' ? '#e0a6ff' : kind === 'gold' ? '#ffd04a' : (c && c.mu > 1.01) ? '#ffe27a' : '#5cff8a';
-let hitsFrame = 0;
+let hitsFrame = 0, lastAutoSnd = 0;
 H.hit = (x, y, v, kind, c) => {
   const t = c ? c.t : 5; hitsFrame++;
   audio.hit(t, kind);
@@ -44,8 +44,9 @@ H.hit = (x, y, v, kind, c) => {
   if (kind === 'pad') R.kick(0.5);
 };
 H.mergestart = () => {};
-H.merge = (c, t, combo, isNew) => {
+H.merge = (c, t, combo, isNew, manual) => {
   const T = TIERS[t];
+  if (!manual && !isNew) { R.burst(c.x, c.y, T.c2, 10, 160, 0.5); R.ring(c.x, c.y, T.c2, 30); if (performance.now() - lastAutoSnd > 220) { lastAutoSnd = performance.now(); audio.merge(t, 0); } return; }
   audio.merge(t, combo); R.burst(c.x, c.y, T.c2, 26 + t * 2, 220, 0.8); R.burst(c.x, c.y, '#fff', 8, 120, 0.5); R.ring(c.x, c.y, T.c2, 60 + t * 4); R.kick(3 + t * 0.9);
   if (isNew) { audio.disc(); R.big(T.n.toUpperCase() + '!', T.c2, 'NOVÁ MINCE · +3 % ke všemu navždy'); R.ring(c.x, c.y, '#fff', 120); R.kick(8); save(); }
   else R.big(T.n.toUpperCase() + '!', T.c2, combo > 1 ? 'Kombo ×' + combo : '');
