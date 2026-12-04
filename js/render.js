@@ -72,7 +72,7 @@ export class Renderer {
     this.sprites = []; this.bg = null; this.bgM = -1;
     this.NP = 360; this.pt = new Float32Array(this.NP * 7); this.pc = new Array(this.NP).fill('#fff'); this.pn = 0; this.pi = 0;
     this.pops = []; for (let i = 0; i < 40; i++) this.pops.push({ life: 0, x: 0, y: 0, txt: '', size: 12, col: '#5cff8a' });
-    this.pp = 0; this.popBudget = 0;
+    this.pp = 0; this.popBudget = 0; this.refV = 0;
     this.rings = []; this.bigs = []; this.shake = 0; this.t = 0; this.shakeOn = true;
     this.beams = [];
   }
@@ -106,12 +106,12 @@ export class Renderer {
   pop(x, y, txt, size, col) {
     if (this.popBudget <= 0) return; this.popBudget--;
     const p = this.pops[this.pp]; this.pp = (this.pp + 1) % this.pops.length;
-    p.life = 0.9; p.x = x + (Math.random() - 0.5) * 10; p.y = y - 4; p.txt = txt; p.size = size; p.col = col;
+    p.life = 0.75; p.x = x + (Math.random() - 0.5) * 10; p.y = y - 4; p.txt = txt; p.size = size; p.col = col;
   }
   ring(x, y, col, R = 70) { this.rings.push({ x, y, col, R, t: 0 }); if (this.rings.length > 12) this.rings.shift(); }
   big(txt, col, sub) { this.bigs.push({ txt, col, sub, t: 0 }); if (this.bigs.length > 3) this.bigs.shift(); }
   kick(a) { if (this.shakeOn) this.shake = Math.min(14, Math.max(this.shake, a)); }
-  clearFx() { this.pn = 0; this.pt.fill(0); this.rings.length = 0; this.bigs.length = 0; for (const p of this.pops) p.life = 0; }
+  clearFx() { this.refV = 0; this.pn = 0; this.pt.fill(0); this.rings.length = 0; this.bigs.length = 0; for (const p of this.pops) p.life = 0; }
 
   // ----- pozadí -----
   makeBg() {
@@ -142,7 +142,7 @@ export class Renderer {
   draw(dt) {
     const g = this.g, eng = this.eng, w = eng.w, m = eng.mach, dpr = this.dpr; this.t += dt;
     if (this.bgM !== eng.s.m || !this.bg) { this.fit(); this.sprites = []; this.makeBg(); }
-    this.popBudget = 7;
+    this.popBudget = 4;
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.bg, 0, 0);
     let sx = 0, sy = 0; if (this.shake > 0.1) { sx = (Math.random() - 0.5) * this.shake; sy = (Math.random() - 0.5) * this.shake; this.shake *= Math.pow(0.0008, dt); } else this.shake = 0;
     g.setTransform(this.sc * dpr, 0, 0, this.sc * dpr, (this.ox + sx) * dpr, (this.oy + sy) * dpr);
@@ -210,7 +210,7 @@ export class Renderer {
     g.globalAlpha = 1;
     // čísla
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    for (const p of this.pops) { if (p.life <= 0) continue; p.life -= dt; p.y -= 34 * dt; const a = Math.min(1, p.life * 2.2); g.globalAlpha = a; g.font = `900 ${p.size}px system-ui, sans-serif`; g.lineWidth = 3; g.strokeStyle = 'rgba(0,20,0,.85)'; g.strokeText(p.txt, p.x, p.y); g.fillStyle = p.col; g.fillText(p.txt, p.x, p.y); }
+    for (const p of this.pops) { if (p.life <= 0) continue; p.life -= dt; p.y -= 34 * dt; const a = Math.min(0.95, p.life * 2.2); g.globalAlpha = a; g.font = `900 ${p.size}px system-ui, sans-serif`; g.lineWidth = 2.5; g.strokeStyle = 'rgba(0,20,0,.8)'; g.strokeText(p.txt, p.x, p.y); g.fillStyle = p.col; g.fillText(p.txt, p.x, p.y); }
     g.globalAlpha = 1;
     // velké nápisy (pevná obrazovka)
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -219,7 +219,7 @@ export class Renderer {
       const k = b.t, sc = k < 0.18 ? 0.3 + k / 0.18 * 1.0 : k < 0.3 ? 1.3 - (k - 0.18) / 0.12 * 0.3 : 1, a = k > 1.2 ? 1 - (k - 1.2) / 0.6 : 1;
       const cx = this.cw / 2, cy = this.ch * 0.3 - k * 14;
       g.save(); g.translate(cx, cy); g.scale(sc, sc); g.globalAlpha = a; g.font = '900 38px system-ui, sans-serif'; g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(b.txt, 0, 0); g.fillStyle = b.col; g.shadowColor = b.col; g.shadowBlur = 16; g.fillText(b.txt, 0, 0); g.shadowBlur = 0;
-      if (b.sub) { g.font = '800 15px system-ui'; g.lineWidth = 4; g.strokeText(b.sub, 0, 30); g.fillStyle = '#fff'; g.fillText(b.sub, 0, 30); }
+      if (b.sub) { g.font = `800 ${Math.min(15, this.cw / 24)}px system-ui`; g.lineWidth = 4; g.strokeText(b.sub, 0, 30); g.fillStyle = '#fff'; g.fillText(b.sub, 0, 30); }
       g.restore();
     }
   }

@@ -39,8 +39,9 @@ H.hit = (x, y, v, kind, c) => {
   audio.hit(t, kind);
   if (hitsFrame < 40) R.burst(x, y, c ? TIERS[c.t].c2 : '#fff', 2 + (t > 6 ? 2 : 0) + (kind === 'pad' ? 2 : 0), 120 + t * 8, 0.45);
   const big = Math.log10(1 + v / eng.mmul);
-  R.pop(x, y, '+$' + fmt(v), clamp(10 + 3.2 * big, 10, 27), popCol(kind, c));
-  if (kind === 'pad') R.kick(0.8);
+  R.refV = Math.max(R.refV * 0.9995, v);
+  if (v >= R.refV * 0.04) R.pop(x, y, '+$' + fmt(v), clamp(9 + 1.9 * big, 9, 21), popCol(kind, c));
+  if (kind === 'pad') R.kick(0.5);
 };
 H.mergestart = () => {};
 H.merge = (c, t, combo, isNew) => {
@@ -75,7 +76,7 @@ H.goal = (m) => {
   const last = m + 1 >= MACHINES.length;
   setTimeout(() => {
     const nx = MACHINES[m + 1];
-    const txt = last ? 'Došel jsi na konec cesty, ale Multivesmír nikdy nekončí.' : `Odemčeno: ${nx.ico} <b>${'???'}</b>. Co se skrývá dál?`;
+    const txt = last ? 'Došel jsi na konec cesty, ale Multivesmír nikdy nekončí.' : `Odemčený je další stroj. Co se v něm skrývá? Nech se překvapit.`;
     modal(`<div class="em">🎉</div><h3>${MACHINES[m].name} je hotová!</h3><p>${txt}</p><p style="color:#8e9bd0;font-size:12px">Do dalšího stroje se nepřenáší mince ani vylepšení. Zůstává Sbírka, Zlatá jádra a strom Přetavení.</p>`,
       last ? [{ t: 'Pokračovat', pri: 1 }] : [{ t: 'Další stroj ▶', pri: 1, cb: () => goNext() }, { t: 'Zůstat tady' }]);
   }, 1200);
