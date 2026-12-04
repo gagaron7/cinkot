@@ -56,7 +56,7 @@ export class World {
     for (let i = 0; i < n; i++) {
       const c = coins[i]; if (c.mg) continue;
       let ax = 0, ay = 0;
-      if (this.radial) { const dx = this.gc.cx - c.x, dy = this.gc.cy - c.y, d = Math.hypot(dx, dy) || 1; ax = dx / d * this.g; ay = dy / d * this.g; }
+      if (this.radial) { const A = this.gc.a || 0, py = c.y < this.gc.cy - A ? this.gc.cy - A : c.y > this.gc.cy + A ? this.gc.cy + A : c.y; const dx = this.gc.cx - c.x, dy = py - c.y, d = Math.hypot(dx, dy) || 1; ax = dx / d * this.g; ay = dy / d * this.g; }
       else ay = this.g * this.gs;
       for (const f of this.fans) if (c.x > f.x && c.x < f.x + f.w && c.y > f.y && c.y < f.y + f.h) { ax += f.ax; ay += f.ay; c.vx *= 1 - 0.9 * dt; }
       for (let k = 0; k < this.magnets.length; k++) if (this.magOn[k]) {
@@ -78,7 +78,7 @@ export class World {
       if (c.mt > 0) { c.mt -= dt; if (c.mt <= 0) c.mu = 1; }
       // kolize se statikou
       for (const s of this.segs) this.cs(c, s[0], s[1], s[2], s[3], 0, e, 'wall', null);
-      for (const p of this.posts) this.cc(c, p, e);
+      for (const p of this.posts) { if (p.a) this.cs(c, p.x, p.y - p.a, p.x, p.y + p.a, p.r, p.e || e, p.kind || 'wall', null); else this.cc(c, p, e); }
       for (const s of this.spin) this.cs(c, s.x1, s.y1, s.x2, s.y2, 3.5, 0.9, 'spin', s);
       for (const p of this.pads) { if (this.cs(c, p.x1, p.y1, p.x2, p.y2, p.rad, e, 'pad', null)) p.flash = 1; }
       // zóny
@@ -110,7 +110,7 @@ export class World {
 
   // kruh vs úsečka (volitelně pohyblivá)
   cs(c, x1, y1, x2, y2, rad, e, kind, sp) {
-    const ex = x2 - x1, ey = y2 - y1, l2 = ex * ex + ey * ey;
+    const ex = x2 - x1, ey = y2 - y1, l2 = ex * ex + ey * ey || 1e-9;
     let t = ((c.x - x1) * ex + (c.y - y1) * ey) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
     const px = x1 + ex * t, py = y1 + ey * t;
     let dx = c.x - px, dy = c.y - py; const rr = c.r + rad, d2 = dx * dx + dy * dy;
@@ -123,6 +123,7 @@ export class World {
     if (vn < 0) {
       const imp = -vn; let out = imp * e;
       if (kind === 'pad') out = Math.max(imp * 1.12, 520);
+      else if (e > 1) out = Math.max(out, this.minB * 1.25);
       else if (kind === 'spin') out = Math.max(imp * 0.95, 220);
       else if (imp > 22 && out < this.minB) out = this.minB;
       c.vx += (out - vn) * nx; c.vy += (out - vn) * ny;
@@ -145,7 +146,7 @@ export class World {
   zones(c, dt) {
     let inG = 0, gm = 1;
     for (const g of this.gates) if (c.x > g.x && c.x < g.x + g.w && c.y > g.y && c.y < g.y + g.h) { inG = 1; gm = Math.max(gm, g.m); }
-    for (const g of this.rgates) { const d = Math.hypot(c.x - g.cx, c.y - g.cy); if (d > g.r1 && d < g.r2) { inG = 1; gm = Math.max(gm, g.m); } }
+    for (const g of this.rgates) { const A = this.gc.a || 0, gy = c.y < g.cy - A ? g.cy - A : c.y > g.cy + A ? g.cy + A : c.y; const d = Math.hypot(c.x - g.cx, c.y - gy); if (d > g.r1 && d < g.r2) { inG = 1; gm = Math.max(gm, g.m); } }
     if (inG) { if (!c.ig && gm > c.mu * 0.99) this.on('gate', c, gm); c.mu = Math.max(c.mu, gm); c.mt = 4; }
     c.ig = inG;
     for (let k = 0; k < this.lasers.length; k++) {
