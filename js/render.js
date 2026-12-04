@@ -77,15 +77,16 @@ export class Renderer {
     this.beams = [];
   }
   resize() {
-    const r = this.cv.parentElement.getBoundingClientRect();
+    const r = this.cv.getBoundingClientRect();
     this.dpr = Math.min(2, window.devicePixelRatio || 1); this.cw = Math.max(100, r.width); this.ch = Math.max(100, r.height);
     this.cv.width = Math.round(this.cw * this.dpr); this.cv.height = Math.round(this.ch * this.dpr);
     this.cv.style.width = this.cw + 'px'; this.cv.style.height = this.ch + 'px';
     this.fit(); this.sprites = []; this.bg = null;
   }
   fit() {
-    const v = this.eng.mach.view; this.sc = Math.min(this.cw / v.w, this.ch / v.h);
-    this.ox = (this.cw - v.w * this.sc) / 2 - v.x * this.sc; this.oy = (this.ch - v.h * this.sc) / 2 - v.y * this.sc;
+    const v = this.eng.mach.view, top = this.insT || 0, bot = this.insB || 0, ah = Math.max(100, this.ch - top - bot);
+    this.sc = Math.min(this.cw / v.w, ah / v.h);
+    this.ox = (this.cw - v.w * this.sc) / 2 - v.x * this.sc; this.oy = top + (ah - v.h * this.sc) / 2 - v.y * this.sc;
   }
   toWorld(px, py) { return [(px - this.ox) / this.sc, (py - this.oy) / this.sc]; }
   sprite(t) {
@@ -107,6 +108,11 @@ export class Renderer {
     if (this.popBudget <= 0) return; this.popBudget--;
     const p = this.pops[this.pp]; this.pp = (this.pp + 1) % this.pops.length;
     p.life = 0.75; p.x = x + (Math.random() - 0.5) * 10; p.y = y - 4; p.txt = txt; p.size = size; p.col = col;
+  }
+  confetti(n = 60) {
+    const v = this.eng.mach.view, cols = ['#ffd24a', '#3ef08f', '#ff5fae', '#5fd6ff', '#c48bff', '#fff'];
+    for (let k = 0; k < n; k++) { const i = this.pi; this.pi = (this.pi + 1) % this.NP; const o = i * 7;
+      this.pt[o] = v.x + Math.random() * v.w; this.pt[o + 1] = v.y - 10; this.pt[o + 2] = (Math.random() - 0.5) * 120; this.pt[o + 3] = 60 + Math.random() * 200; this.pt[o + 4] = 1.6 + Math.random(); this.pt[o + 5] = 2.6; this.pt[o + 6] = 3 + Math.random() * 3; this.pc[i] = cols[k % cols.length]; }
   }
   ring(x, y, col, R = 70) { this.rings.push({ x, y, col, R, t: 0 }); if (this.rings.length > 12) this.rings.shift(); }
   big(txt, col, sub) { this.bigs.push({ txt, col, sub, t: 0 }); if (this.bigs.length > 3) this.bigs.shift(); }
@@ -130,8 +136,8 @@ export class Renderer {
     else if (id === 'hvezda') { stars(120, 0.7); const q = g.createRadialGradient(180, 240, 30, 180, 240, 250); q.addColorStop(0, 'rgba(255,170,60,.35)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(-100, -100, 560, 700); }
     else { stars(220); for (let k = 0; k < 3; k++) { const q = g.createRadialGradient(80 + k * 100, 120 + k * 90, 5, 80 + k * 100, 120 + k * 90, 140); q.addColorStop(0, ['rgba(180,90,255,.22)', 'rgba(255,100,200,.16)', 'rgba(80,160,255,.16)'][k]); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(-100, -100, 560, 700); } }
     // vnitřek šachty
-    const poly = m.segs; if (id === 'planeta' || id === 'hvezda' || id === 'galaxie' || id === 'multi') {
-      g.fillStyle = 'rgba(255,255,255,.035)'; g.beginPath(); g.arc(180, 240, 168, 0, TAU); g.fill();
+    const poly = m.segs; if (m.rad) {
+      g.fillStyle = 'rgba(255,255,255,.035)'; g.beginPath(); g.moveTo(poly[0][0], poly[0][1]); for (const s of poly) g.lineTo(s[2], s[3]); g.closePath(); g.fill();
     } else {
       g.fillStyle = 'rgba(255,255,255,.04)'; g.beginPath(); g.moveTo(poly[0][0], poly[0][1]); for (const s of poly) g.lineTo(s[2], s[3]); g.closePath(); g.fill();
     }
@@ -150,7 +156,7 @@ export class Renderer {
     // zóny
     for (const f of w.fans) { g.fillStyle = 'rgba(120,255,220,.09)'; g.fillRect(f.x, f.y, f.w, f.h); g.strokeStyle = 'rgba(120,255,220,.45)'; g.lineWidth = 2; for (let y = f.y + f.h - ((t * 90) % 40); y > f.y; y -= 40) { g.beginPath(); g.moveTo(f.x + 8, y); g.lineTo(f.x + f.w / 2, y - 12); g.lineTo(f.x + f.w - 8, y); g.stroke(); } }
     for (const q of w.gates) { const gr = g.createLinearGradient(0, q.y, 0, q.y + q.h); gr.addColorStop(0, 'rgba(255,214,80,0)'); gr.addColorStop(0.5, 'rgba(255,214,80,.55)'); gr.addColorStop(1, 'rgba(255,214,80,0)'); g.fillStyle = gr; g.fillRect(q.x, q.y - 4, q.w, q.h + 8); g.fillStyle = '#ffe27a'; g.font = '900 13px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×' + q.m, q.x + q.w - 18, q.y + q.h / 2); g.fillText('×' + q.m, q.x + 18, q.y + q.h / 2); }
-    for (const q of w.rgates) { g.strokeStyle = 'rgba(255,214,80,.35)'; g.lineWidth = q.r2 - q.r1; g.beginPath(); g.arc(q.cx, q.cy, (q.r1 + q.r2) / 2, 0, TAU); g.stroke(); g.fillStyle = '#ffe27a'; g.font = '900 12px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + t * 0.2; g.fillText('×' + q.m, q.cx + Math.cos(a) * (q.r1 + q.r2) / 2, q.cy + Math.sin(a) * (q.r1 + q.r2) / 2); } }
+    for (const q of w.rgates) { const A = m.axisA || 0, rr = (q.r1 + q.r2) / 2; g.strokeStyle = 'rgba(255,214,80,.35)'; g.lineWidth = q.r2 - q.r1; g.beginPath(); g.arc(q.cx, q.cy - A, rr, Math.PI, TAU); g.arc(q.cx, q.cy + A, rr, 0, Math.PI); g.closePath(); g.stroke(); g.fillStyle = '#ffe27a'; g.font = '900 12px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + t * 0.2; g.fillText('×' + q.m, q.cx + Math.cos(a) * (q.r1 + q.r2) / 2, q.cy + Math.sin(a) * (q.r1 + q.r2) / 2); } }
     for (let k = 0; k < w.magnets.length; k++) { const M = w.magnets[k], on = w.magOn[k]; g.strokeStyle = on ? 'rgba(255,120,255,.7)' : 'rgba(255,120,255,.2)'; g.lineWidth = 2; for (let j = 0; j < 3; j++) { const p = on ? 1 - ((t * 1.2 + j / 3) % 1) : 0.3 + j * 0.15; g.beginPath(); g.arc(M.x, M.y, M.R * p, 0, TAU); g.globalAlpha = on ? p : 0.4; g.stroke(); } g.globalAlpha = 1; g.fillStyle = on ? '#ff8bff' : '#7a4a7a'; g.beginPath(); g.arc(M.x, M.y, 8, 0, TAU); g.fill(); }
     for (let k = 0; k < w.lasers.length; k++) { const L = w.lasers[k], on = w.laserOn[k], ph = (t + L.phase) % L.period; const warn = !on && ph > L.period - 0.8;
       g.lineWidth = on ? 4 + Math.sin(t * 60) : 1.5; g.strokeStyle = on ? '#ff4fd8' : warn ? 'rgba(255,80,200,.7)' : 'rgba(255,80,200,.18)'; if (!on) g.setLineDash([4, 8]); if (on) { g.shadowColor = '#ff4fd8'; g.shadowBlur = 12; }
@@ -167,11 +173,11 @@ export class Renderer {
     g.strokeStyle = shade(acc, -0.1); g.lineWidth = 4.5; g.beginPath(); for (const s of w.segs) { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); } g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.4; g.beginPath(); for (const s of w.segs) { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); } g.stroke();
     for (const p of w.posts) {
-      const k = p.kind; const gr = g.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, 1, p.x, p.y, p.r);
+      const k = p.kind; const gr = p.a ? g.createLinearGradient(p.x - p.r, p.y, p.x + p.r, p.y) : g.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, 1, p.x, p.y, p.r);
       if (k === 'planet') { gr.addColorStop(0, '#9fe8b0'); gr.addColorStop(0.6, '#2a9bff'); gr.addColorStop(1, '#0b2a66'); }
       else if (k === 'sun') { gr.addColorStop(0, '#fff'); gr.addColorStop(0.5, '#ffd23a'); gr.addColorStop(1, '#ff6a1a'); g.shadowColor = '#ff8a2a'; g.shadowBlur = 22; }
       else { gr.addColorStop(0, '#d8e0ff'); gr.addColorStop(1, '#5a6a9a'); }
-      g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); g.shadowBlur = 0;
+      g.fillStyle = gr; g.beginPath(); if (p.a) { g.arc(p.x, p.y - p.a, p.r, Math.PI, TAU); g.arc(p.x, p.y + p.a, p.r, 0, Math.PI); g.closePath(); } else g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); g.shadowBlur = 0;
     }
     for (const s of w.spin) { g.strokeStyle = '#2a2f3a'; g.lineWidth = 9; g.beginPath(); g.moveTo(s.x1, s.y1); g.lineTo(s.x2, s.y2); g.stroke(); g.strokeStyle = '#ffb347'; g.lineWidth = 6; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(s.x1, s.y1); g.lineTo(s.x2, s.y2); g.stroke(); g.setLineDash([]); g.fillStyle = '#ddd'; g.beginPath(); g.arc(s.x, s.y, 4, 0, TAU); g.fill(); }
     // podložky
@@ -214,11 +220,14 @@ export class Renderer {
     g.globalAlpha = 1;
     // velké nápisy (pevná obrazovka)
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    for (let i = this.bigs.length - 1; i >= 0; i--) {
-      const b = this.bigs[i]; b.t += dt; if (b.t > 1.8) { this.bigs.splice(i, 1); continue; }
+    if (this.bigs.length) {
+      const b = this.bigs[0]; b.t += dt * (this.bigs.length > 1 ? 1.8 : 1); if (b.t > 1.8) this.bigs.shift();
+    }
+    for (let i = 0; i < Math.min(1, this.bigs.length); i++) {
+      const b = this.bigs[i];
       const k = b.t, sc = k < 0.18 ? 0.3 + k / 0.18 * 1.0 : k < 0.3 ? 1.3 - (k - 0.18) / 0.12 * 0.3 : 1, a = k > 1.2 ? 1 - (k - 1.2) / 0.6 : 1;
       const cx = this.cw / 2, cy = this.ch * 0.3 - k * 14;
-      g.save(); g.translate(cx, cy); g.scale(sc, sc); g.globalAlpha = a; g.font = '900 38px system-ui, sans-serif'; g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(b.txt, 0, 0); g.fillStyle = b.col; g.shadowColor = b.col; g.shadowBlur = 16; g.fillText(b.txt, 0, 0); g.shadowBlur = 0;
+      g.save(); g.translate(cx, cy); g.scale(sc, sc); g.globalAlpha = a; g.font = `900 ${Math.min(38, this.cw / 9.5)}px ui-rounded, system-ui, sans-serif`; g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(b.txt, 0, 0); g.fillStyle = b.col; g.shadowColor = b.col; g.shadowBlur = 16; g.fillText(b.txt, 0, 0); g.shadowBlur = 0;
       if (b.sub) { g.font = `800 ${Math.min(15, this.cw / 24)}px system-ui`; g.lineWidth = 4; g.strokeText(b.sub, 0, 30); g.fillStyle = '#fff'; g.fillText(b.sub, 0, 30); }
       g.restore();
     }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Cinkot – mincová lavina</title>
 <meta name="description" content="Idle hra: mince se odrážejí, každý náraz vydělává. Slučuj, stav podložky a dobývej vesmír.">
-<meta name="theme-color" content="#0d1124">
+<meta name="theme-color" content="#0b0f22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,34 +13,40 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 <div id="app">
+  <canvas id="cv"></canvas>
   <header id="hud">
-    <div class="r1">
-      <div id="mname"><span id="mico">🏠</span><span id="mtxt">1 · Garáž</span></div>
-      <div id="cash">$0</div>
-      <div class="ib"><button id="bfull" aria-label="Celá obrazovka">⛶</button><button id="bset" aria-label="Nastavení">⚙</button></div>
+    <div class="hrow">
+      <button id="mchip" class="chip" aria-label="Cesta"><span id="mico">🏠</span><b id="mnum">1</b></button>
+      <div id="money"><div id="cash">$0</div><div id="rate">+0/s</div></div>
+      <button id="bfull" class="ib" aria-label="Celá obrazovka">⛶</button>
+      <button id="bset" class="ib" aria-label="Nastavení">⚙︎</button>
     </div>
-    <div id="bar"><div id="barf"></div><span id="barl"></span></div>
+    <div id="goal"><div id="goalfill"></div><i class="gift" data-k="1"></i><i class="gift" data-k="2"></i><i class="gift" data-k="3"></i><span id="goaltxt"></span></div>
   </header>
-  <div id="stage"><canvas id="cv"></canvas><div id="banner"></div><button id="bnext" class="hidden">DALŠÍ STROJ ▶</button></div>
-  <div id="ctrl">
-    <button id="bcoin" class="big"><b>+ MINCE</b><small id="pcoin">$35</small></button>
-    <button id="bmerge" class="big"><b>SLOUČIT</b><small id="pmerge">—</small></button>
-    <button id="bpad" class="big"><b>+ PODLOŽKA</b><small id="ppad">$80</small></button>
-  </div>
-  <nav id="nav">
-    <button data-p="up" id="nup">🛠 Vylepšení</button>
-    <button data-p="meta" id="nmeta">🔥 Přetavení</button>
-    <button data-p="col">📖 Sbírka</button>
-    <button data-p="road">🗺 Cesta</button>
-  </nav>
+  <div id="banner"></div>
+  <div id="tip" class="hidden"><span id="tiptx"></span></div>
+  <button id="bnext" class="hidden">Další stroj <span>➜</span></button>
+  <footer id="bar">
+    <div class="acts">
+      <button id="bcoin" class="act a-coin"><span class="ai">🪙</span><span class="al">Mince</span><span class="ap" id="pcoin">$25</span></button>
+      <button id="bmerge" class="act a-merge"><span class="ai" id="imerge">🔗</span><span class="al">Sloučit</span><span class="ap" id="pmerge">—</span></button>
+      <button id="bpad" class="act a-pad"><span class="ai">▬</span><span class="al">Podložka</span><span class="ap" id="ppad">$60</span></button>
+    </div>
+    <nav class="tabs">
+      <button data-p="up" id="nup"><span>🌳</span><small>Strom</small></button>
+      <button data-p="meta" id="nmeta"><span>🔥</span><small>Přetavení</small></button>
+      <button data-p="col" id="ncol"><span>📖</span><small>Sbírka</small></button>
+      <button data-p="road" id="nroad"><span>🗺️</span><small>Cesta</small></button>
+    </nav>
+  </footer>
 </div>
-<div id="sheet" class="hidden"><div class="sh-in"><div class="sh-head"><h2 id="sh-t"></h2><button id="sh-x">✕</button></div><div id="sh-b"></div></div></div>
+<div id="sheet" class="hidden"><div class="sh"><div class="grab"></div><div class="shh"><div id="sh-t"></div><div id="sh-r"></div><button id="sh-x" aria-label="Zavřít">✕</button></div><div id="sh-b"></div></div></div>
 <div id="modal" class="hidden"><div class="md"><div id="md-b"></div><div id="md-btns"></div></div></div>
 <div id="toast"></div>
-<script type="module" src="js/main.js?v=1"></script>
+<script type="module" src="js/main.js?v=2"></script>
 </body>
 </html>

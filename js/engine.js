@@ -4,7 +4,7 @@ import { World } from './physics.js';
 
 export const DT = 1 / 120;
 export const SAVE_KEY = 'cinkot_v1';
-export const P = { coinB: 25, coinG: 1.06, mergeB: 15, mergeT: 2.6, mergeN: 1.1, padS: 1, upS: 0.5, startCash: 60, infl: 1.25, mInfl: 0.5, goalMul: 1, valS: 0.3 };
+export const P = { coinB: 25, coinG: 1.06, mergeB: 15, mergeT: 2.6, mergeN: 1.1, padS: 1, upS: 0.5, startCash: 75, infl: 1.25, mInfl: 0.5, goalMul: 1, valS: 0.3 };
 const PADS = [60, 140, 300, 600, 1100, 2000, 3600, 6400, 11000, 19000];
 
 export function newState() {
@@ -21,7 +21,7 @@ export class Engine {
     this.s = state; this.h = hooks; this.stretch = opt.stretch || (() => 0);
     this.merges = []; this.gold = null; this.frenzy = 0; this.amT = 0; this.asT = 0; this.rateAcc = 0; this.rateT = 0;
     this.comboT = 0; this.combo = 0;
-    this.enter(state.m, false);
+    this.enter(state.m, !state.coins.length && !state.padsN && !state.prog);
   }
   H(name, ...a) { const f = this.h[name]; if (f) f(...a); }
   ml(id) { return this.s.meta[id] || 0; }
@@ -54,9 +54,9 @@ export class Engine {
     const s = this.s; if (s.m + 1 >= MACHINES.length || !s.done[s.m]) return false;
     this.enter(s.m + 1, true); return true;
   }
-  get goal() { return goalOf(this.s.m, this.mach.endless ? this.s.stage : 0) * P.goalMul; }
+  get goal() { return goalOf(this.s.m, this.mach.endless ? this.s.stage : 0) * P.goalMul * (1 + (this.s.prest || 0)); }
   get sc() { return machScale(this.s.m); }
-  get infl() { return Math.pow(P.infl, this.s.buys || 0); }
+  get infl() { return Math.pow(P.infl, this.s.buys || 0) * (1 + (this.s.prest || 0)); }
   get bt() { return this.mach.bt; }
   applyBounce() { this.w.e = Math.min(0.997, 0.92 + this.ul('bounce') * 0.009 + this.ml('bounce') * 0.006); }
 
@@ -64,7 +64,7 @@ export class Engine {
   get discN() { let d = 0; for (const x of this.s.disc) if (x) d++; return d; }
   get cashMul() {
     const s = this.s;
-    return (1 + 0.03 * s.life) * (1 + 0.02 * this.discN) * (1 + 0.2 * this.ml('hit')) * Math.pow(1.4, this.ml('mult')) * (1 + 0.25 * this.ul('hit'));
+    return (1 + 0.01 * s.life) * (1 + 0.02 * this.discN) * (1 + 0.1 * this.ml('hit')) * Math.pow(1.4, this.ml('mult')) * (1 + 0.25 * this.ul('hit'));
   }
   coinVal(c) { return P.valS * VK[this.s.m] * Math.pow(3, c.t - this.bt) * this.sc * this.cashMul * c.mu * (this.frenzy > 0 ? 3 : 1); }
   get cap() { return Math.min(60, 10 + this.ul('cap') * 3 + this.ml('cap') * 3); }
