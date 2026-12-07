@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Cinkot – mincová lavina</title>
+<title>Cinkot</title>
 <meta name="description" content="Idle hra: mince se odrážejí, každý náraz vydělává. Slučuj, stav podložky a dobývej vesmír.">
-<meta name="theme-color" content="#0b0f22">
+<meta name="theme-color" content="#070812">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,40 +13,35 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="preload" href="fonts/sg-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
   <header id="hud">
-    <div class="hrow">
-      <button id="mchip" class="chip" aria-label="Cesta"><span id="mico">🏠</span><b id="mnum">1</b></button>
-      <div id="money"><div id="cash">$0</div><div id="rate">+0/s</div></div>
-      <button id="bfull" class="ib" aria-label="Celá obrazovka">⛶</button>
-      <button id="bset" class="ib" aria-label="Nastavení">⚙︎</button>
-    </div>
-    <div id="goal"><div id="goalfill"></div><i class="gift" data-k="1"></i><i class="gift" data-k="2"></i><i class="gift" data-k="3"></i><span id="goaltxt"></span></div>
+    <div id="cashbox"><div id="cash">$0</div><div id="rate">+0/s</div></div>
+    <button id="gring" aria-label="Cíl a cesta">
+      <svg viewBox="0 0 72 72"><circle class="tr" cx="36" cy="36" r="30"/><circle id="gprog" class="pr" cx="36" cy="36" r="30" pathLength="100"/><g id="gticks"></g></svg>
+      <span id="mglyph"></span>
+      <b id="goaltxt"></b>
+    </button>
   </header>
   <div id="banner"></div>
-  <div id="tip" class="hidden"><span id="tiptx"></span></div>
-  <button id="bnext" class="hidden">Další stroj <span>➜</span></button>
-  <footer id="bar">
-    <div class="acts">
-      <button id="bcoin" class="act a-coin"><span class="ai">🪙</span><span class="al">Mince</span><span class="ap" id="pcoin">$25</span></button>
-      <button id="bmerge" class="act a-merge"><span class="ai" id="imerge">🔗</span><span class="al">Sloučit</span><span class="ap" id="pmerge">—</span></button>
-      <button id="bpad" class="act a-pad"><span class="ai">▬</span><span class="al">Podložka</span><span class="ap" id="ppad">$60</span></button>
-    </div>
-    <nav class="tabs">
-      <button data-p="up" id="nup"><span>🌳</span><small>Strom</small></button>
-      <button data-p="meta" id="nmeta"><span>🔥</span><small>Přetavení</small></button>
-      <button data-p="col" id="ncol"><span>📖</span><small>Sbírka</small></button>
-      <button data-p="road" id="nroad"><span>🗺️</span><small>Cesta</small></button>
-    </nav>
-  </footer>
+  <div id="coach" class="off"><div id="spot"></div><div id="bubble"></div></div>
+  <button id="bnext" class="off"></button>
+  <nav id="dock">
+    <button id="btree" class="side" aria-label="Strom vylepšení"><i class="badge"></i></button>
+    <button id="bcoin" class="orb act" aria-label="Přidat minci"></button>
+    <button id="bmerge" class="orb act" aria-label="Sloučit"></button>
+    <button id="bpad" class="orb act" aria-label="Podložka"></button>
+    <button id="bmenu" class="side" aria-label="Menu"><i class="badge"></i></button>
+  </nav>
+  <div id="radial" class="off"></div>
+  <section id="sheet" class="off" aria-hidden="true"><div class="scrim"></div><div class="sh"><div class="grab"></div><header class="shh"><div id="sh-t"></div><button id="sh-x" class="mini" aria-label="Zavřít"></button></header><div id="sh-b"></div></div></section>
+  <section id="stage" class="off"><div class="st-in" id="st-in"></div></section>
+  <div id="toast"></div>
 </div>
-<div id="sheet" class="hidden"><div class="sh"><div class="grab"></div><div class="shh"><div id="sh-t"></div><div id="sh-r"></div><button id="sh-x" aria-label="Zavřít">✕</button></div><div id="sh-b"></div></div></div>
-<div id="modal" class="hidden"><div class="md"><div id="md-b"></div><div id="md-btns"></div></div></div>
-<div id="toast"></div>
-<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>

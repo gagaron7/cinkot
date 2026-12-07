@@ -126,7 +126,7 @@ export class Renderer {
     g.setTransform(this.sc * this.dpr, 0, 0, this.sc * this.dpr, this.ox * this.dpr, this.oy * this.dpr);
     const r = rnd(11 + this.eng.s.m * 7), id = m.id, v = m.view;
     const stars = (n, a = 1) => { g.fillStyle = '#fff'; for (let i = 0; i < n; i++) { g.globalAlpha = (0.2 + r() * 0.7) * a; const s = r() < 0.1 ? 1.8 : 0.9; g.fillRect(-100 + r() * 560, -100 + r() * 700, s, s); } g.globalAlpha = 1; };
-    if (id === 'garaz') { g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; for (let y = -20; y < 520; y += 20) { g.beginPath(); g.moveTo(-100, y); g.lineTo(460, y); g.stroke(); for (let x = (y / 20 % 2 ? 0 : 30) - 100; x < 460; x += 60) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 20); g.stroke(); } } g.fillStyle = 'rgba(255,255,255,.04)'; g.fillRect(-100, 450, 560, 80); }
+    if (id === 'garaz') { g.fillStyle = 'rgba(255,255,255,.07)'; for (let y = -100; y < 620; y += 22) for (let x = -100; x < 460; x += 22) { g.beginPath(); g.arc(x, y, 1, 0, TAU); g.fill(); } }
     else if (id === 'dilna') { g.fillStyle = 'rgba(255,255,255,.06)'; for (let y = 10; y < 480; y += 24) for (let x = -90; x < 460; x += 24) { g.beginPath(); g.arc(x, y, 1.6, 0, TAU); g.fill(); } g.strokeStyle = 'rgba(255,200,100,.07)'; g.lineWidth = 8; g.beginPath(); g.moveTo(-100, 90); g.lineTo(460, 90); g.stroke(); }
     else if (id === 'tovarna') { g.strokeStyle = 'rgba(120,255,220,.07)'; g.lineWidth = 14; for (const y of [70, 210, 340]) { g.beginPath(); g.moveTo(-100, y); g.lineTo(460, y); g.stroke(); } g.lineWidth = 10; for (const x of [10, 190]) { g.beginPath(); g.moveTo(x, -50); g.lineTo(x, 560); g.stroke(); } }
     else if (id === 'mesto') { for (let i = 0; i < 16; i++) { const x = -60 + i * 30, h = 90 + r() * 200; g.fillStyle = 'rgba(10,18,40,.8)'; g.fillRect(x, 460 - h, 26, h + 40); g.fillStyle = 'rgba(255,217,107,.35)'; for (let yy = 460 - h + 6; yy < 450; yy += 12) for (let xx = x + 4; xx < x + 22; xx += 8) if (r() < 0.35) g.fillRect(xx, yy, 4, 5); } stars(40, 0.6); }
@@ -216,7 +216,7 @@ export class Renderer {
     g.globalAlpha = 1;
     // čísla
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    for (const p of this.pops) { if (p.life <= 0) continue; p.life -= dt; p.y -= 34 * dt; const a = Math.min(0.95, p.life * 2.2); g.globalAlpha = a; g.font = `900 ${p.size}px system-ui, sans-serif`; g.lineWidth = 2.5; g.strokeStyle = 'rgba(0,20,0,.8)'; g.strokeText(p.txt, p.x, p.y); g.fillStyle = p.col; g.fillText(p.txt, p.x, p.y); }
+    for (const p of this.pops) { if (p.life <= 0) continue; p.life -= dt; p.y -= 34 * dt; const a = Math.min(0.95, p.life * 2.2); g.globalAlpha = a; g.font = `700 ${p.size}px 'Space Grotesk', system-ui, sans-serif`; g.lineWidth = 2.5; g.strokeStyle = 'rgba(0,20,0,.8)'; g.strokeText(p.txt, p.x, p.y); g.fillStyle = p.col; g.fillText(p.txt, p.x, p.y); }
     g.globalAlpha = 1;
     // velké nápisy (pevná obrazovka)
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -227,8 +227,8 @@ export class Renderer {
       const b = this.bigs[i];
       const k = b.t, sc = k < 0.18 ? 0.3 + k / 0.18 * 1.0 : k < 0.3 ? 1.3 - (k - 0.18) / 0.12 * 0.3 : 1, a = k > 1.2 ? 1 - (k - 1.2) / 0.6 : 1;
       const cx = this.cw / 2, cy = this.ch * 0.3 - k * 14;
-      g.save(); g.translate(cx, cy); g.scale(sc, sc); g.globalAlpha = a; g.font = `900 ${Math.min(38, this.cw / 9.5)}px ui-rounded, system-ui, sans-serif`; g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(b.txt, 0, 0); g.fillStyle = b.col; g.shadowColor = b.col; g.shadowBlur = 16; g.fillText(b.txt, 0, 0); g.shadowBlur = 0;
-      if (b.sub) { g.font = `800 ${Math.min(15, this.cw / 24)}px system-ui`; g.lineWidth = 4; g.strokeText(b.sub, 0, 30); g.fillStyle = '#fff'; g.fillText(b.sub, 0, 30); }
+      g.save(); g.translate(cx, cy); g.scale(sc, sc); g.globalAlpha = a; g.font = `700 ${Math.min(40, this.cw / 9)}px 'Space Grotesk', system-ui, sans-serif`; g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(b.txt, 0, 0); g.fillStyle = b.col; g.shadowColor = b.col; g.shadowBlur = 16; g.fillText(b.txt, 0, 0); g.shadowBlur = 0;
+      if (b.sub) { g.font = `600 ${Math.min(15, this.cw / 24)}px 'Space Grotesk', system-ui`; g.lineWidth = 4; g.strokeText(b.sub, 0, 30); g.fillStyle = '#fff'; g.fillText(b.sub, 0, 30); }
       g.restore();
     }
   }
