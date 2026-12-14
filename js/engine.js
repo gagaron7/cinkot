@@ -1,15 +1,15 @@
-// Cinkot v3 – herní logika bez DOM (prohlížeč i headless simulace)
-import { MACHINES, TIERS, MAXT, UPS, META, metaCost, goalOf, machScale, buildMachine, VK } from './data.js';
+// Cinkot v5 – herní logika bez DOM (prohlížeč i headless simulace)
+import { MACHINES, TIERS, MAXT, UPS, META, metaCost, goalOf, machScale, buildMachine, VK, bounceE, REMOVED_UPS, REMOVED_META } from './data.js';
 import { World } from './physics.js';
 
 export const DT = 1 / 120;
 export const SAVE_KEY = 'cinkot_v1';
-export const P = { coinB: 25, coinG: 1.50, mergeB: 24, mergeT: 2.6, mergeN: 1.36, padS: 1, padG: 1.88, upS: 3.0, startCash: 75, goalMul: 1, valS: 0.3 };
+export const P = { coinB: 25, coinG: 1.50, mergeB: 24, mergeT: 2.6, mergeN: 1.36, padS: 1, padG: 1.88, upS: 3.0, startCash: 75, goalMul: 1, valS: 0.6 };
 const PADS = [60, 140, 300, 600, 1100, 2000, 3600, 6400, 11000, 19000];
 
 export function newState() {
   return {
-    v: 3, m: 0, best: 0, cash: 0, prog: 0, stage: 0, done: {}, up: {}, padsN: 0, coins: [], disc: [],
+    v: 5, m: 0, best: 0, cash: 0, prog: 0, stage: 0, done: {}, up: {}, padsN: 0, coins: [], disc: [],
     bought: 0, merged: 0, ms: 0, buys: 0,
     cores: 0, life: 0, meta: {}, prest: 0, rate: 0, ts: Date.now(), playT: 0, goldT: 40,
     set: { snd: 1, shake: 1 }, seen: {}, st: { hits: 0, merges: 0, gold: 0, taps: 0 }, fresh: 1, tut: 0,
@@ -43,7 +43,7 @@ export class Engine {
       for (let i = 0; i < this.ml('start'); i++) this.w.spawn(bt, this.mach.spawn.x + (i - 2) * 12, this.mach.spawn.y + 10, (Math.random() - 0.5) * 80, 0);
       this.noteDisc(bt);
     } else {
-      for (const t of s.coins) this.w.spawn(t, this.mach.spawn.x + (Math.random() - 0.5) * 60, this.mach.spawn.y + Math.random() * 60, (Math.random() - 0.5) * 100, 0);
+      for (const t0 of s.coins) { const gold = t0 < 0, t = gold ? -t0 - 1 : t0; const c = this.w.spawn(t, this.mach.spawn.x + (Math.random() - 0.5) * 60, this.mach.spawn.y + Math.random() * 60, (Math.random() - 0.5) * 100, 0); if (c && gold) c.gold = true; }
     }
     s.padsN = Math.min(s.padsN, this.mach.pads.length);
     for (let i = 0; i < s.padsN; i++) this.w.addPad(this.mach.pads[i]);
@@ -58,21 +58,24 @@ export class Engine {
   get sc() { return machScale(this.s.m); }
   get prestF() { return 1 + (this.s.prest || 0); }
   get bt() { return this.mach.bt; }
-  applyBounce() { this.w.e = Math.min(0.997, 0.92 + this.ul('bounce') * 0.009 + this.ml('bounce') * 0.006); }
+  get bounceE() { return Math.min(0.95, bounceE(this.ul('bounce')) + 0.04 * this.ml('bounce')); }
+  applyBounce() { const e = this.bounceE, f = clamp01((e - 0.15) / 0.75); this.w.e = e; this.w.minB = Math.sqrt(2 * this.w.g * (5 + 50 * f)); }
 
   // ---------- ekonomika ----------
   get discN() { let d = 0; for (const x of this.s.disc) if (x) d++; return d; }
   get cashMul() {
     const s = this.s;
-    return (1 + 0.01 * s.life) * (1 + 0.02 * this.discN) * (1 + 0.1 * this.ml('hit')) * Math.pow(1.4, this.ml('mult')) * (1 + 0.25 * this.ul('hit'));
+    return (1 + 0.01 * s.life) * (1 + 0.02 * this.discN) * (1 + 0.1 * this.ml('hit')) * Math.pow(1.4, this.ml('mult')) * (1 + 0.3 * this.ul('hit'));
   }
-  coinVal(c) { return P.valS * VK[this.s.m] * Math.pow(3, c.t - this.bt) * this.sc * this.cashMul * c.mu * (this.frenzy > 0 ? 3 : 1); }
+  coinVal(c) { return P.valS * VK[this.s.m] * Math.pow(3, c.t - this.bt) * this.sc * this.cashMul * c.mu * (c.gold ? 3 : 1) * (this.frenzy > 0 ? 3 : 1); }
+  get zoneMul() { return 1 + 0.4 * this.ul('zone'); }
+  get magMul() { return 1 + 0.6 * this.ul('magnet'); }
   get cap() { return Math.min(60, 10 + this.ul('cap') * 3 + this.ml('cap') * 3); }
   get count() { return this.w.coins.length; }
   coinCost() { if (this.count === 0) return 0; return Math.ceil(P.coinB * this.sc * this.prestF * Math.pow(P.coinG, this.s.bought) * (1 - 0.08 * this.ml('coin'))); }
   mergeCostT(t) {
     const k = t - this.bt;
-    return Math.ceil(P.mergeB * this.sc * this.prestF * Math.pow(P.mergeT, k) * Math.pow(P.mergeN, this.s.merged) * (1 - 0.1 * this.ul('mdisc')) * (1 - 0.08 * this.ml('coin')));
+    return Math.ceil(P.mergeB * this.sc * this.prestF * Math.pow(P.mergeT, k) * Math.pow(P.mergeN, this.s.merged) * (1 - 0.08 * this.ml('coin')));
   }
   mergeCost() { const p = this.findPair(); return p ? this.mergeCostT(p[2]) : Infinity; }
   padCost() {
@@ -80,7 +83,7 @@ export class Engine {
     return Math.ceil(b * P.padS * this.sc * this.prestF * Math.pow(P.padG, n) * (1 - 0.1 * this.ml('pad')));
   }
   get padMax() { return this.mach.pads.length; }
-  get padMul() { return 2 + 0.5 * this.ul('padv'); }
+  get padMul() { return 2 + 0.6 * this.ul('padv'); }
   upDef(id) { return UPS.find((x) => x.id === id); }
   upMax(id) { return this.upDef(id).max; }
   upCost(id) { const u = this.upDef(id); return Math.ceil(u.base * P.upS * this.sc * this.prestF * Math.pow(u.g, this.ul(id))); }
@@ -88,24 +91,21 @@ export class Engine {
   upState(id) {
     const u = this.upDef(id), l = this.ul(id);
     if (l >= u.max) return 'max';
-    const autoFree = (id === 'amerge' && this.ml('auto') >= 1) || (id === 'aspawn' && this.ml('auto') >= 2);
-    if (this.s.m < u.unlock && !autoFree) return 'mach';
-    if (u.req && !this.ul(u.req) && !autoFree) return 'lock';
+    if (this.s.m < u.unlock) return 'mach';
+    if (u.req && !this.ul(u.req)) return 'lock';
     return this.s.cash >= this.upCost(id) ? 'ok' : 'cost';
   }
   upAvail(id) { const st = this.upState(id); return st === 'ok' || st === 'cost'; }
-  get amInt() { const l = Math.max(this.ul('amerge'), this.ml('auto') >= 1 ? 1 : 0); return l ? 10 * Math.pow(0.8, l - 1) * Math.pow(0.85, Math.max(0, this.ml('auto') - 2)) : 0; }
-  get asInt() { const l = Math.max(this.ul('aspawn'), this.ml('auto') >= 2 ? 1 : 0); return l ? 8 * Math.pow(0.8, l - 1) * Math.pow(0.85, Math.max(0, this.ml('auto') - 2)) : 0; }
-  get goldInt() { return 70 * Math.pow(0.82, this.ul('gold')) * Math.pow(0.88, this.ml('gold')); }
+  get goldInt() { return 70 * Math.pow(0.8, this.ul('gold')) * Math.pow(0.88, this.ml('gold')); }
 
-  earn(v, x, y, kind, c, crit) {
+  earn(v, x, y, kind, c, crit, combo = 0) {
     const s = this.s; s.cash += v; s.prog += v; this.rateAcc += v; s.st.hits++;
     const g = this.goal;
     if (!this.mach.endless) {
       while (s.ms < 3 && s.prog >= g * (s.ms + 1) / 4) { s.ms++; this.milestone(s.ms); }
       if (!s.done[s.m] && s.prog >= g) this.complete();
     } else if (s.prog >= g) { if (!s.done[s.m]) this.complete(); s.stage++; s.life += 3; s.prog = 0; s.ms = 0; this.H('stage', s.stage); }
-    this.H('hit', x, y, v, kind, c, crit);
+    this.H('hit', x, y, v, kind, c, crit, combo);
   }
   milestone(k) {
     const gift = Math.max(this.coinCost() * 0.5, this.s.rate * 8);
@@ -117,14 +117,18 @@ export class Engine {
       const co = a, kind = d, spd = e, o = f;
       const sf = Math.max(0.45, Math.min(2.2, 0.4 + spd / 500));
       let v;
-      if (kind === 'coin') v = (this.coinVal(co) + this.coinVal(o)) * 0.25 * sf;
-      else { v = this.coinVal(co) * sf; if (kind === 'pad') v *= this.padMul; else if (kind === 'bumper' || kind === 'sun') v *= 2; }
-      let crit = false; const cl = this.ul('crit'); if (cl && kind !== 'coin' && Math.random() < cl * 0.04) { v *= 5; crit = true; }
-      this.earn(v, b, c, kind, co, crit);
-    } else if (t === 'laser') { const v = this.coinVal(a) * d; this.earn(v, b, c, 'laser', a); this.H('laser', b, c, v); }
+      if (kind === 'coin') v = (this.coinVal(co) + this.coinVal(o)) * 0.25 * sf * this.magMul;
+      else { v = this.coinVal(co) * sf; if (kind === 'pad') v *= this.padMul; else if (kind === 'bumper' || kind === 'sun') v *= 2 * this.zoneMul; else if (kind === 'spin') v *= this.zoneMul; }
+      // kombo: rychlé nárazy jedné mince za sebou
+      const cb = this.ul('combo'), now = this.s.playT; let combo = 0;
+      if (now - (co.lh || -9) < 0.7) co.cs = Math.min(5, (co.cs || 0) + 1); else co.cs = 0;
+      co.lh = now; if (cb && co.cs) { combo = co.cs; v *= 1 + 0.1 * cb * co.cs; }
+      let crit = false; const cl = this.ul('crit'); if (cl && kind !== 'coin' && Math.random() < cl * 0.05) { v *= 5; crit = true; }
+      this.earn(v, b, c, kind, co, crit, combo);
+    } else if (t === 'laser') { const v = this.coinVal(a) * d * this.zoneMul; this.earn(v, b, c, 'laser', a); this.H('laser', b, c, v); }
     else if (t === 'gate') this.H('gate', a, b);
     else if (t === 'portal') this.H('portal', a, b, c, d);
-    else if (t === 'hole') { const v = this.coinVal(a) * d; this.earn(v, b, c, 'hole', a); this.H('hole', b, c, v); }
+    else if (t === 'hole') { const v = this.coinVal(a) * d * this.zoneMul; this.earn(v, b, c, 'hole', a); this.H('hole', b, c, v); }
     else if (t === 'holeout') this.H('holeout', b, c);
     else this.H(t, a, b);
   }
@@ -135,8 +139,15 @@ export class Engine {
     const s = this.s, w = this.w;
     if (this.count >= this.cap && !free) return false;
     if (!free) { const cost = this.coinCost(); if (s.cash < cost) return false; s.cash -= cost; s.bought++; s.buys++; }
-    w.spawn(this.bt, this.mach.spawn.x + (Math.random() - 0.5) * 24, this.mach.spawn.y, (Math.random() - 0.5) * 80, 40);
-    this.noteDisc(this.bt); this.H('addcoin'); return true;
+    const c = w.spawn(this.bt, this.mach.spawn.x + (Math.random() - 0.5) * 24, this.mach.spawn.y, (Math.random() - 0.5) * 80, 40);
+    this.rollGold(c); this.noteDisc(this.bt); this.H('addcoin', c); return true;
+  }
+  rollGold(c) { if (c && !c.gold && Math.random() < 0.07 * this.ul('golden')) { c.gold = true; this.H('golden', c); } }
+  chainTry(c) {
+    const l = this.ul('chain'); if (!l || c.t >= MAXT || Math.random() >= 0.12 * l) return;
+    let b = null, bd = 1e9; for (const o of this.w.coins) if (o !== c && !o.mg && o.t === c.t) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < bd) { bd = d; b = o; } }
+    if (!b) return; c.mg = b.mg = true; this.s.st.merges++;
+    this.merges.push({ a: c, b, t: c.t, k: 0, ax: c.x, ay: c.y, bx: b.x, by: b.y, manual: false, chain: true }); this.H('chain', c);
   }
   noteDisc(t) { const s = this.s; if (!s.disc[t]) { s.disc[t] = 1; this.H('discover', t); } }
   findPair(low = false) {
@@ -219,12 +230,13 @@ export class Engine {
       if (q.k >= 1) {
         w.remove(q.a); w.remove(q.b); this.merges.splice(i, 1);
         const nt = q.t + 1, c = w.spawn(nt, mx, my, (Math.random() - 0.5) * 120, -260);
+        if (q.a.gold || q.b.gold) c.gold = true; else this.rollGold(c);
         const isNew = !s.disc[nt]; this.noteDisc(nt);
-        this.H('merge', c, nt, q.manual ? this.combo : 0, isNew, q.manual);
+        this.H('merge', c, nt, q.manual ? this.combo : 0, isNew, q.manual || q.chain);
+        this.chainTry(c);
       }
     }
-    const ai = this.amInt; if (ai) { this.amT += dt; if (this.amT >= ai) { this.amT = 0; if (this.merges.length < 2) this.mergeBest(false); } }
-    const si = this.asInt; if (si) { this.asT += dt; if (this.asT >= si) { this.asT = 0; if (this.count < this.cap * 0.6 && this.canAddCoin() && s.cash > this.coinCost() * 2) this.addCoin(); } }
+    const ml = this.ul('magnet'); if (ml) { const cs = w.coins, F = 90 + 60 * ml; for (let i = 0; i < cs.length; i++) { const p = cs[i]; if (p.mg) continue; for (let j = i + 1; j < cs.length; j++) { const q = cs[j]; if (q.mg || q.t !== p.t) continue; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > 4 && d < 140) { const f = F * dt / d; p.vx += dx * f; p.vy += dy * f; q.vx -= dx * f; q.vy -= dy * f; } } } }
     if (this.gold) { const g = this.gold; g.t += dt; g.x = g.x0 + g.dir * g.t * 50; g.y = g.y0 + Math.sin(g.t * 2.2) * 40; if (g.t > 9) this.gold = null; }
     else if (s.m >= 1 || s.playT > 90) { s.goldT -= dt; if (s.goldT <= 0) { s.goldT = this.goldInt * (0.7 + Math.random() * 0.6); const v = this.mach.view, d = Math.random() < 0.5 ? 1 : -1; this.gold = { x0: d > 0 ? v.x - 20 : v.x + v.w + 20, y0: v.y + v.h * (0.3 + Math.random() * 0.3), dir: d, t: 0, x: 0, y: 0 }; this.H('goldspawn'); } }
     this.rateT += dt; if (this.rateT >= 1) { const r = this.rateAcc / this.rateT; s.rate = s.rate ? s.rate * 0.9 + r * 0.1 : r; this.rateAcc = 0; this.rateT = 0; }
@@ -232,18 +244,24 @@ export class Engine {
   eta(cost) { const s = this.s; if (s.cash >= cost) return 0; return s.rate > 0 ? (cost - s.cash) / s.rate : Infinity; }
 
   // ---------- ukládání ----------
-  snapshot() { const s = this.s; s.coins = this.w.coins.map((c) => c.t); s.ts = Date.now(); return JSON.stringify(s); }
-  offlineGain(awaySec) {
-    const s = this.s; const eff = 0.4 + 0.15 * this.ml('off'), cap = (2 + 2 * this.ml('off')) * 3600;
-    const t = Math.min(awaySec, cap); return { v: s.rate * t * eff, t, eff };
-  }
+  snapshot() { const s = this.s; s.coins = this.w.coins.map((c) => c.gold ? -c.t - 1 : c.t); s.ts = Date.now(); return JSON.stringify(s); }
 }
+const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
 export function loadState(raw) {
   const s = newState(); let migrated = false;
   if (raw) {
     try {
       const o = JSON.parse(raw);
-      if (o && (o.v === 2 || o.v === 3)) Object.assign(s, o, { v: 3, set: Object.assign(s.set, o.set), st: Object.assign(s.st, o.st) });
+      if (o && o.v >= 2 && o.v <= 5) {
+        Object.assign(s, o, { set: Object.assign(s.set, o.set), st: Object.assign(s.st, o.st) });
+        if (o.v < 5) { // v4 → v5: odebraná vylepšení vrátit jako peníze / jádra
+          let cash = 0, cores = 0; const sc = machScale(s.m || 0) * P.upS * (1 + (s.prest || 0));
+          for (const id in REMOVED_UPS) { const l = (s.up && s.up[id]) || 0, [bs, g] = REMOVED_UPS[id]; for (let i = 0; i < l; i++) cash += Math.ceil(bs * sc * Math.pow(g, i)); if (s.up) delete s.up[id]; }
+          for (const id in REMOVED_META) { const l = (s.meta && s.meta[id]) || 0, [bs, g] = REMOVED_META[id]; for (let i = 0; i < l; i++) cores += Math.ceil(bs * Math.pow(g, i)); if (s.meta) delete s.meta[id]; }
+          for (const u of UPS) if (s.up[u.id] > u.max) s.up[u.id] = u.max;
+          s.cash += cash; s.cores += cores; s.v = 5; s._refund = { cash, cores };
+        }
+      }
       else if (o && o.v === 1) {
         // v1 → v2: nová ekonomika, postup ve strojích se resetuje; sbírka, nastavení a statistiky zůstávají, jádra se vrací
         migrated = true;

@@ -1,5 +1,5 @@
-// Cinkot v4 – UI „Orbital“: plovoucí HUD, dok s koulemi, radiální menu, sheety s gesty, grafový strom
-import { TIERS, MACHINES, UPS, META, fmt, fmtTime } from './data.js';
+// Cinkot v5 – UI „Orbital“: plovoucí HUD, dok s koulemi, radiální menu, sheety s gesty, grafový strom
+import { TIERS, MACHINES, UPS, META, BRANCHES, fmt, fmtTime } from './data.js';
 import { Engine, loadState, DT, SAVE_KEY } from './engine.js';
 import { Renderer, drawCoinSprite } from './render.js';
 import { audio } from './audio.js';
@@ -72,14 +72,15 @@ function theme() {
 const H = eng.h;
 const popCol = (kind, c, crit) => crit ? '#ffc65c' : kind === 'pad' ? '#9fd0ff' : kind === 'laser' ? '#ff8be8' : kind === 'hole' ? '#d6a8ff' : kind === 'gold' ? '#ffc65c' : (c && c.mu > 1.01) ? '#ffe08a' : '#6cf0b4';
 let hitsFrame = 0, lastAutoSnd = 0;
-H.hit = (x, y, v, kind, c, crit) => {
+H.hit = (x, y, v, kind, c, crit, combo) => {
   const t = c ? c.t : 5; hitsFrame++;
   audio.hit(t, kind);
   if (hitsFrame < 30) R.burst(x, y, c ? TIERS[c.t].c2 : '#fff', 2 + (kind === 'pad' ? 2 : 0) + (crit ? 8 : 0), 120 + t * 6, 0.45);
   R.refV = Math.max(R.refV * 0.9995, v);
   const big = Math.log10(1 + v / (eng.sc * 0.3));
   if (crit) { R.popBudget++; R.pop(x, y - 8, '×5 ' + money(v), 16, '#ffc65c'); R.kick(2); }
-  else if (v >= R.refV * 0.05) R.pop(x, y, '+' + money(v), clamp(10 + 2 * big, 10, 20), popCol(kind, c));
+  else if (combo >= 3 && eng.ul('combo')) { R.pop(x, y, '×' + (1 + 0.1 * eng.ul('combo') * combo).toFixed(1) + ' ' + money(v), clamp(11 + 2 * big, 11, 20), '#ff8be8'); }
+  else if (v >= R.refV * 0.05) R.pop(x, y, '+' + money(v), clamp(10 + 2 * big, 10, 20), c && c.gold ? '#ffd25c' : popCol(kind, c));
   if (kind === 'pad') R.kick(0.4);
 };
 H.merge = (c, t, combo, isNew, manual) => {
@@ -91,6 +92,8 @@ H.merge = (c, t, combo, isNew, manual) => {
   else R.big(T.n, T.c2, combo > 1 ? '×' + combo : '');
 };
 H.addcoin = () => audio.coin();
+H.golden = (c) => { R.ring(c.x, c.y, '#ffd25c', 46); R.burst(c.x, c.y, '#ffd25c', 16, 160, 0.6); R.popBudget++; R.pop(c.x, c.y - 14, 'ZLATÁ ×3', 14, '#ffd25c'); buzz(8); };
+H.chain = (c) => { R.ring(c.x, c.y, '#ff8be8', 60); R.popBudget++; R.pop(c.x, c.y - 16, 'ŘETĚZ!', 15, '#ff8be8'); };
 H.addpad = (p) => { audio.pad(); R.ring(p.x, p.y, '#9fd0ff', 50); R.burst(p.x, p.y, '#9fd0ff', 14, 140); save(); };
 H.buyup = () => { audio.buy(); save(); };
 H.buymeta = () => { audio.buy(); save(); };
@@ -125,16 +128,24 @@ function goNext() {
   app.classList.add('zoomout'); sheetClose(); closeRadial();
   setTimeout(() => { insets(); eng.nextMachine(); state.mtime = 0; app.classList.remove('zoomout'); app.classList.add('zoomin'); setTimeout(() => app.classList.remove('zoomin'), 800); introStage(); save(); }, 600);
 }
-function introStage() {
-  const m = eng.mach, i = state.m; if (state.seen[i]) return; state.seen[i] = 1;
-  stage(`${emb(mIc(i))}<div class="st-k">${String(i + 1).padStart(2, '0')}</div><div class="st-h">${m.name}</div><div class="st-p">${m.intro}</div>${stats([['m' + i, money(eng.goal)]])}`, [{ ic: 'next', t: 'Start' }], { tapClose: 1 });
+// Start: scéna stojí, dokud hráč neklepne
+let running = false;
+function startGate(extra = '') {
+  running = false; save();
+  const m = eng.mach, i = state.m, first = !state.seen[i]; state.seen[i] = 1;
+  const p = Math.round(clamp(state.prog / eng.goal, 0, 1) * 100);
+  stage(`${emb(mIc(i))}<div class="st-k">Stroj ${String(i + 1).padStart(2, '0')}</div><div class="st-h">${m.name}</div>${first ? `<div class="st-p">${m.intro}</div>` : ''}${extra}${stats([['m' + i, 'Cíl ' + money(eng.goal)], ['tap', p + ' %']])}`,
+    [{ ic: 'play', t: 'Start', id: 'st-start', cb: () => { running = true; last = performance.now(); acc = 0; } }]);
 }
+const introStage = () => startGate();
 
 // ---------- dok ----------
 const ring = '<svg class="rg" viewBox="0 0 84 84"><circle class="t" cx="42" cy="42" r="40"/><circle class="p" cx="42" cy="42" r="40" pathLength="100"/></svg>';
-$('#bcoin').innerHTML = ring + ic('coin') + '<b class="pc" id="pcoin"></b><i class="eta"></i>';
-$('#bmerge').innerHTML = ring + ic('merge') + '<b class="pc" id="pmerge"></b><span class="tag" id="mtag"></span><i class="eta"></i>';
-$('#bpad').innerHTML = ring + ic('pad') + '<b class="pc" id="ppad"></b><span class="tag" id="ptag"></span><i class="eta"></i>';
+$('#bcoin').innerHTML = ring + ic('coin') + '<b class="pc" id="pcoin"></b><i class="eta" data-l="Mince"></i>';
+$('#bmerge').innerHTML = ring + ic('merge') + '<b class="pc" id="pmerge"></b><span class="tag" id="mtag"></span><i class="eta" data-l="Sloučit"></i>';
+$('#bpad').innerHTML = ring + ic('pad') + '<b class="pc" id="ppad"></b><span class="tag" id="ptag"></span><i class="eta" data-l="Podložka"></i>';
+$('#btree').insertAdjacentHTML('beforeend', '<i class="eta">Strom</i>');
+$('#bmenu').insertAdjacentHTML('beforeend', '<i class="eta">Menu</i>');
 $('#btree').insertAdjacentHTML('afterbegin', ic('tree'));
 $('#bmenu').insertAdjacentHTML('afterbegin', ic('orbit'));
 $('#sh-x').innerHTML = ic('close');
@@ -171,7 +182,7 @@ function buildRadial() {
     b.style.left = (sx - 28) + 'px'; b.style.top = (sy - 28) + 'px';
     b.style.setProperty('--dx', (tx - sx) + 'px'); b.style.setProperty('--dy', (ty - sy) + 'px');
     b.style.transitionDelay = (i * 0.03) + 's';
-    b.innerHTML = ic(it.k === 'snd' && !audio.on ? 'mute' : it.i) + '<b></b>';
+    b.innerHTML = ic(it.k === 'snd' && !audio.on ? 'mute' : it.i) + '<b></b><i class="rl">' + ({ meta: 'Přetavení', col: 'Sbírka', road: 'Cesta', snd: 'Zvuk', set: 'Nastavení' })[it.k] + '</i>';
     b.onclick = (e) => { e.stopPropagation(); audio.init(); buzz(6); radialPick(it.k); };
     r.appendChild(b);
   });
@@ -250,7 +261,7 @@ function sheetBuild() {
       <button class="tile" data-s="full">${ic('full')}<b>Celá obrazovka</b></button>
       <button class="tile" data-s="hint">${ic('next')}<b>Na plochu</b></button>
       <button class="tile warn" data-s="reset"><i class="fill"></i>${ic('trash')}<b>Podrž = smazat</b></button>
-    </div><div class="ver">Cinkot 4.0 · offline · ukládá se v prohlížeči</div>`;
+    </div><div class="ver">Cinkot 5.0 · funguje i bez internetu · ukládá se v prohlížeči</div>`;
   }
   sheetTitle();
 }
@@ -296,17 +307,19 @@ function buildTree(kind) {
   let edges = '', nds = '';
   for (const n of nodes) {
     const from = n.req ? pos[n.req] : pos._root;
-    edges += `<path class="ed" data-e="${n.id}" d="${edgePath(from, pos[n.id])}"/>`;
+    edges += `<path class="ed b${n.col}" data-e="${n.id}" d="${edgePath(from, pos[n.id])}"/>`;
     const [x, y] = pos[n.id];
-    nds += `<g class="nd" data-n="${n.id}" transform="translate(${x} ${y})"><circle r="50" fill="transparent"/><path class="gl" d="${HEX(44)}"/><path class="sr" d="${HEX(41)}"/><path class="hx" d="${HEX(33)}"/><path class="hl" d="${HEX(37)}" pathLength="100"/><path class="hp" d="${HEX(37)}" pathLength="100"/><use class="ni" href="#i-${nodeIcon(kind, n)}" x="-14" y="-17" width="28" height="28"/><text class="nl" y="22"></text><text class="nc" y="58"></text></g>`;
+    nds += `<g class="nd b${n.col}" data-n="${n.id}" transform="translate(${x} ${y})"><circle r="50" fill="transparent"/><path class="gl" d="${HEX(44)}"/><path class="sr" d="${HEX(41)}"/><path class="hx" d="${HEX(33)}"/><path class="hl" d="${HEX(37)}" pathLength="100"/><path class="hp" d="${HEX(37)}" pathLength="100"/><use class="ni" href="#i-${nodeIcon(kind, n)}" x="-14" y="-17" width="28" height="28"/><text class="nl" y="22"></text><text class="nc" y="58"></text></g>`;
   }
+  const RS = 118, topY = -(Math.max(...nodes.map((n) => n.row)) + 1) * RS - 74;
+  let heads = ''; BRANCHES.forEach((br, c) => { const x = (c - 1) * 152; heads += `<g class="bh b${c}" transform="translate(${x} ${topY})"><use href="#i-${br.ico}" x="-11" y="-30" width="22" height="22"/><text y="6">${br.name}</text></g>`; });
   const [rx, ry] = pos._root;
   const root = `<g class="nd root" data-n="_root" transform="translate(${rx} ${ry})"><circle r="56" fill="transparent"/><path class="hx" d="${HEX(42)}"/><use class="ni" href="#i-${kind === 'up' ? mIc(state.m) : 'flame'}" x="-18" y="-18" width="36" height="36"/><text y="66"></text></g>`;
   let dots = ''; for (let gx = -420; gx <= 420; gx += 42) for (let gy = -620; gy <= 200; gy += 42) dots += `<circle class="bgdot" cx="${gx}" cy="${gy}" r="1.2"/>`;
-  b.innerHTML = `<div class="tvw" id="tvw"><svg id="tsvg"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><g id="tg">${dots}${edges}${root}${nds}</g></svg></div><div class="card" id="card"></div>`;
+  b.innerHTML = `<div class="tvw" id="tvw"><svg id="tsvg"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><g id="tg">${dots}${edges}${heads}${root}${nds}</g></svg></div><div class="card" id="card"></div>`;
   // velikost pohledu
   const vw = b.clientWidth, vh = b.clientHeight;
-  const xs = Object.values(pos).map((p) => p[0]), ys = Object.values(pos).map((p) => p[1]);
+  const xs = Object.values(pos).map((p) => p[0]), ys = Object.values(pos).map((p) => p[1]).concat([topY - 20]);
   const bw = Math.max(...xs) - Math.min(...xs) + 130, bh = Math.max(...ys) - Math.min(...ys) + 170;
   const k = clamp(Math.min(vw / bw, (vh - 120) / bh), 0.55, 1.15);
   const cxw = (Math.max(...xs) + Math.min(...xs)) / 2, cyw = (Math.max(...ys) + Math.min(...ys)) / 2;
@@ -317,24 +330,24 @@ function applyTv() { const g = $('#tg'); if (g && tv) g.setAttribute('transform'
 function nodeInfo(kind, n) {
   if (kind === 'up') {
     const l = eng.ul(n.id), st = eng.upState(n.id), c = eng.upCost(n.id);
-    return { l, st, cost: c, price: money(c), chip: st === 'max' ? 'MAX' : st === 'mach' ? String(n.unlock + 1).padStart(2, '0') : st === 'lock' ? '' : money(c), lockWhy: st === 'mach' ? 'mach' : st === 'lock' ? 'req' : '' };
+    return { l, st, cost: c, price: money(c), chip: st === 'max' ? 'MAX' : st === 'mach' ? 'stroj ' + String(n.unlock + 1).padStart(2, '0') : st === 'lock' ? '' : money(c), lockWhy: st === 'mach' ? 'mach' : st === 'lock' ? 'req' : '' };
   }
   const l = eng.ml(n.id), s0 = eng.metaCan(n.id), st = s0 === 'best' ? 'lock' : s0, c = eng.metaCostOf(n.id);
-  return { l, st, cost: c, price: c + ' ◆', chip: st === 'max' ? 'MAX' : s0 === 'best' ? '' : st === 'lock' ? '' : c + ' ◆', lockWhy: s0 === 'best' ? 'best' : st === 'lock' ? 'req' : '' };
+  return { l, st, cost: c, price: c + ' ◆', chip: st === 'max' ? 'MAX' : s0 === 'best' ? 'dojdi dál' : st === 'lock' ? '' : c + ' ◆', lockWhy: s0 === 'best' ? 'best' : st === 'lock' ? 'req' : '' };
 }
 function treeRefresh() {
   if (!tv || !(sheetKind === 'up' || sheetKind === 'meta')) return;
   const kind = tv.kind, b = $('#sh-b');
   for (const n of tv.nodes) {
     const el = b.querySelector(`[data-n="${n.id}"]`); if (!el) continue; const I = nodeInfo(kind, n);
-    const cls = 'nd ' + (I.st === 'mach' || I.st === 'lock' ? 'lock' : I.st) + (I.l > 0 && I.st !== 'max' ? ' own' : '') + (sel === n.id ? ' sel' : '') + (el.classList.contains('pop') ? ' pop' : '') + (el.classList.contains('hold') ? ' hold' : '');
+    const cls = 'nd b' + n.col + ' ' + (I.st === 'mach' || I.st === 'lock' ? 'lock' : I.st) + (I.l > 0 && I.st !== 'max' ? ' own' : '') + (sel === n.id ? ' sel' : '') + (el.classList.contains('pop') ? ' pop' : '') + (el.classList.contains('hold') ? ' hold' : '');
     if (el.getAttribute('class') !== cls) el.setAttribute('class', cls);
     const hl = el.querySelector('.hl'); hl.style.strokeDasharray = `${(I.l / n.max * 100).toFixed(1)} 100`; hl.style.opacity = I.l ? 1 : 0;
     const lock = I.st === 'mach' || I.st === 'lock';
     const ni = el.querySelector('.ni'), want = '#i-' + (lock ? 'lock' : nodeIcon(kind, n)); if (ni.getAttribute('href') !== want) ni.setAttribute('href', want);
     el.querySelector('.nl').textContent = lock ? '' : I.l + '/' + n.max;
     el.querySelector('.nc').textContent = I.chip;
-    const ed = b.querySelector(`[data-e="${n.id}"]`); if (ed) ed.setAttribute('class', 'ed' + (I.l > 0 ? ' on' : !lock ? (I.st === 'ok' ? ' flow' : ' on') : ''));
+    const ed = b.querySelector(`[data-e="${n.id}"]`); if (ed) ed.setAttribute('class', 'ed b' + n.col + (I.l > 0 ? ' on' : !lock ? (I.st === 'ok' ? ' flow' : ' on') : ''));
   }
   const root = b.querySelector('.root');
   if (root) {
@@ -488,7 +501,7 @@ function setOrb(el, pcId, cost, ok, state2, rec) {
   if (pc.dataset.t !== t) { pc.dataset.t = t; pc.textContent = t; }
   const et = el.querySelector('.eta'); let e = '';
   if (!ok && !state2 && isFinite(cost)) { const s = eng.eta(cost); if (s > 0 && s < 3600) e = s < 60 ? Math.ceil(s) + 's' : Math.ceil(s / 60) + 'm'; }
-  if (et.textContent !== e) et.textContent = e;
+  const lt = et.dataset.l + (e ? ' · ' + e : ''); if (et.textContent !== lt) et.textContent = lt;
 }
 function hud(dt) {
   const s = state, m = eng.mach;
@@ -498,7 +511,7 @@ function hud(dt) {
   $('#rate').innerHTML = '<i class="dot"></i>+' + money(s.rate) + '/s';
   const goal = eng.goal, p = clamp(s.prog / goal, 0, 1), done = s.done[s.m], endless = m.endless;
   $('#gprog').style.strokeDasharray = `${(p * 100).toFixed(1)} 100`;
-  $('#goaltxt').textContent = endless ? `W${s.stage + 1} · ${money(goal)}` : done ? '✓' : money(goal);
+  $('#goaltxt').textContent = endless ? `Vlna ${s.stage + 1} · ${money(goal)}` : done ? 'Hotovo ✓' : 'Cíl ' + money(goal);
   ticks.querySelectorAll('circle').forEach((g) => { g.classList.toggle('got', s.ms >= +g.dataset.k); g.style.display = endless ? 'none' : ''; });
   const nb = $('#bnext'), showN = done && !endless && s.m + 1 < MACHINES.length && !stageOpen;
   nb.classList.toggle('off', !showN);
@@ -525,34 +538,29 @@ let last = performance.now(), acc = 0, lastActive = Date.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; lastActive = Date.now();
-  acc += dt; let n = 0; hitsFrame = 0; while (acc >= DT && n < 6) { eng.step(DT); acc -= DT; n++; } if (n >= 6) acc = 0;
-  state.mtime = (state.mtime || 0) + dt;
+  hitsFrame = 0;
+  if (running) { acc += dt; let n = 0; while (acc >= DT && n < 6) { eng.step(DT); acc -= DT; n++; } if (n >= 6) acc = 0; state.mtime = (state.mtime || 0) + dt; }
   R.draw(dt); hud(dt); tutorial(dt);
 }
 function resize() { insets(); R.resize(); }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
 if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 
-// ---------- offline ----------
-function applyAway(sec) {
-  if (sec < 90 || state.rate <= 0) return;
-  const o = eng.offlineGain(sec); if (o.v < 1) return;
-  state.cash += o.v; state.prog += o.v; if (!state.done[state.m] && state.prog >= eng.goal && !eng.mach.endless) state.done[state.m] = true;
-  stage(`${emb('moon')}<div class="st-k">Mezitím</div><div class="st-big">+${money(o.v)}</div>${stats([['timer', fmtTime(Math.min(sec, o.t)).split(' ').slice(0, 2).join(' ')], ['bolt', Math.round(o.eff * 100) + ' %']])}`, [{ ic: 'check', t: 'Vybrat' }], { tapClose: 1 });
-}
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { const away = (Date.now() - lastActive) / 1000; last = performance.now(); acc = 0; applyAway(away); } });
+// ---------- bez offline výdělku: při odchodu se hra zastaví ----------
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); running = false; } else { last = performance.now(); acc = 0; if (!stageOpen || $('#st-start')) startGate(); } });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // ---------- start ----------
 theme(); resize();
-const away0 = (Date.now() - (state.ts || Date.now())) / 1000;
 if (state._migrated) {
-  delete state._migrated;
-  stage(`${emb('spark', '', 'check')}<div class="st-h">Cinkot 4</div>${stats([['coins', eng.discN + '/' + TIERS.length], ['core', '+' + state.cores]])}<div class="st-p">Nová ekonomika, stroje začínají znovu. Sbírka zůstává a dostal jsi jádra.</div>`, [{ ic: 'next', t: 'Hrát' }]);
-  save();
+  delete state._migrated; save();
+  startGate(`${stats([['coins', eng.discN + '/' + TIERS.length], ['core', '+' + state.cores]])}<div class="st-p">Nová ekonomika, stroje začínají znovu. Sbírka zůstává a dostal jsi jádra.</div>`);
 } else if (state.fresh) {
-  state.fresh = 0; state.seen[0] = 1;
-  stage(`${emb('m0')}<div class="st-h">Cinkot</div><div class="eq"><div class="q">${ic('coin')}</div><i>→</i><div class="q">${ic('hit')}</div><i>→</i><b>$</b></div><div class="eq"><div class="q">${ic('merge')}</div><b>×3</b><i>·</i><div class="q">${ic('pad')}</div><b>↑</b></div><div class="st-p">Každý náraz vydělává. Dívej se, šetři, kupuj chytře.</div>${isIOS && !standalone ? `<div class="st-p">${ic('full')} Sdílet → Přidat na plochu</div>` : ''}`, [{ ic: 'next', t: 'Hrát', id: 'st-play' }]);
-} else applyAway(away0);
+  state.fresh = 0;
+  startGate(`<div class="eq"><div class="q">${ic('coin')}</div><i>→</i><div class="q">${ic('hit')}</div><i>→</i><b>$</b></div><div class="eq"><div class="q">${ic('merge')}</div><b>×3</b><i>·</i><div class="q">${ic('pad')}</div><b>↑</b></div><div class="st-p">Každý náraz vydělává. Dívej se, šetři, kupuj chytře.</div>${isIOS && !standalone ? `<div class="st-p">Celá obrazovka: Sdílet → Přidat na plochu</div>` : ''}`);
+} else if (state._refund) {
+  const r = state._refund; delete state._refund;
+  startGate(`<div class="st-p">Automatické slučování, přidávání mincí a výdělek mimo hru jsou pryč. Strom má 3 větve a odrazivost se vylepšuje od nuly.</div>${r.cash || r.cores ? stats([['coin', '+' + money(r.cash)], ['core', '+' + r.cores]]) : ''}`);
+} else startGate();
 requestAnimationFrame(frame);
-window.__cinkot = { eng, R, state, audio, save, openSheet, sheetClose, goNext, closeStage, results, prestigeAsk };
+window.__cinkot = { eng, R, state, audio, save, openSheet, sheetClose, goNext, closeStage, results, prestigeAsk, startGate, get running() { return running; } };

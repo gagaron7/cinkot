@@ -202,6 +202,8 @@ export class Renderer {
       const r = c.r, sp = this.sprite(c.t);
       if (c.mu > 1.01 || eng.frenzy > 0) { g.fillStyle = eng.frenzy > 0 ? 'rgba(255,220,80,.35)' : 'rgba(255,230,120,.28)'; g.beginPath(); g.arc(c.x, c.y, r + 4 + Math.sin(t * 12) * 1.2, 0, TAU); g.fill(); }
       g.drawImage(sp, c.x - r - 4, c.y - r - 4, r * 2 + 8, r * 2 + 8);
+      if (c.gold) { g.strokeStyle = '#ffd25c'; g.lineWidth = 2.2; g.shadowColor = '#ffc65c'; g.shadowBlur = 10; g.beginPath(); g.arc(c.x, c.y, r + 3, 0, TAU); g.stroke(); g.shadowBlur = 0; const a = t * 3 + c.id; g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(c.x + Math.cos(a) * (r + 3), c.y + Math.sin(a) * (r + 3), 1.8, 0, TAU); g.fill(); }
+      if (c.cs > 1 && eng.ul('combo')) { g.strokeStyle = `rgba(255,139,232,${0.25 + c.cs * 0.12})`; g.lineWidth = 1.5; g.beginPath(); g.arc(c.x, c.y, r + 6 + c.cs, 0, TAU); g.stroke(); }
     }
     // zlatý žeton
     const gd = eng.gold; if (gd) { const pr = 1 + Math.sin(t * 8) * 0.12; const gr = g.createRadialGradient(gd.x, gd.y, 2, gd.x, gd.y, 34 * pr); gr.addColorStop(0, 'rgba(255,240,120,1)'); gr.addColorStop(0.35, 'rgba(255,200,40,.7)'); gr.addColorStop(1, 'rgba(255,180,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(gd.x, gd.y, 34 * pr, 0, TAU); g.fill(); g.fillStyle = '#7a4a00'; g.font = `900 ${22 * pr}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', gd.x, gd.y + 1); }

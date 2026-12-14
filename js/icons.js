@@ -42,6 +42,11 @@ const P = {
   expand: '<rect x="7" y="7" width="10" height="10" rx="2.4" class="d"/><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/>',
   spring: '<path d="M6 4h12M6 20h12M12 4v1.5l5 2-10 3 10 3-10 3 5 2V20"/>',
   nut: '<path d="M12 3.5l7.4 4.25v8.5L12 20.5l-7.4-4.25v-8.5z" class="d"/><circle cx="12" cy="12" r="3"/>',
+  combo: '<path d="M4 18l4.5-4.5 3.5 3.5 7.5-7.5" /><path d="M15 9.5h4.5V14"/><circle cx="4" cy="18" r="1.4" class="f"/>',
+  zone: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="2.6 3.2"/><circle cx="12" cy="12" r="4" class="d"/><circle cx="12" cy="12" r="1.2" class="f"/>',
+  gcoin: '<circle cx="12" cy="12" r="8.5" class="d"/><path d="M12 7.5l1.3 2.8 3 .4-2.2 2.1.6 3L12 14.3l-2.7 1.5.6-3-2.2-2.1 3-.4z"/>',
+  chain: '<rect x="2.5" y="8.5" width="11" height="7" rx="3.5"/><rect x="10.5" y="8.5" width="11" height="7" rx="3.5" class="d"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z" class="d"/>',
   // stroje
   m0: '<path d="M3.5 20V9.5L12 4l8.5 5.5V20" class="d"/><path d="M7 20v-7.5h10V20M7 15.2h10M7 17.8h10"/>',
   m1: '<path d="M14.5 4a4.6 4.6 0 0 0-4.3 6.2L4 16.4 7.6 20l6.2-6.2A4.6 4.6 0 0 0 20 9.5l-2.8 2.8-3-1-1-3L16 5.5A4.6 4.6 0 0 0 14.5 4z" class="d"/>',
@@ -55,8 +60,8 @@ const P = {
   m9: '<path d="M12 12c-2-3-3.5-4.5-6-4.5a4.5 4.5 0 0 0 0 9c2.5 0 4-1.5 6-4.5s3.5-4.5 6-4.5a4.5 4.5 0 0 1 0 9c-2.5 0-4-1.5-6-4.5z" class="d"/>',
 };
 // mapování vylepšení/meta → ikona
-export const UPI = { hit: 'hit', crit: 'bolt', mdisc: 'tag', bounce: 'ball', padv: 'padup', gold: 'spark', cap: 'cube', amerge: 'magnet', aspawn: 'bot' };
-export const MTI = { hit: 'weight', start: 'stack', gold: 'spark', mult: 'mult', skip: 'rocket', pad: 'hammer', coin: 'tag', cap: 'expand', bounce: 'spring', auto: 'nut', off: 'moon' };
+export const UPI = { hit: 'hit', crit: 'bolt', combo: 'combo', gold: 'spark', bounce: 'ball', padv: 'padup', zone: 'zone', cap: 'cube', golden: 'gcoin', chain: 'chain', magnet: 'magnet' };
+export const MTI = { hit: 'weight', start: 'stack', gold: 'spark', mult: 'mult', skip: 'rocket', pad: 'hammer', coin: 'tag', cap: 'expand', bounce: 'spring' };
 export function sprite() {
   let s = '<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>';
   for (const k in P) s += `<symbol id="i-${k}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[k].replace(/class="d"/g, 'fill="currentColor" fill-opacity=".2"').replace(/class="f"/g, 'fill="currentColor" stroke="none"')}</g></symbol>`;

@@ -6,6 +6,11 @@ Idle hra pro mobil (HTML5 PWA, bez buildu). Mince se odrážejí v šachtě, ka�
 - Postup se ukládá do localStorage, hra funguje offline (service worker `cinkot-vN`).
 - Lehká vlastní fyzika (`js/physics.js`), ekonomika bez DOM (`js/engine.js`), takže ji jde simulovat v Node.
 
+## v5 (prosinec 2026)
+- Start tlačítko, scéna stojí do startu; bez offline výdělku, bez auto-slučování a auto-mincí (v4 save se refunduje).
+- Strom se 3 větvemi: Příjmy · Odrazy · Mince. Odrazivost 15 % → 90 %.
+- Nové schopnosti: kombo, zesilovač zón, zlaté mince ×3, řetězová reakce, magnet.
+
 ## v2
 - Nový vzhled (sklo, gradienty podle stroje, velké spodní tlačítko s cenou a ETA), stromy vylepšení (symboly + čísla, detail po klepnutí).
 - Pozvolná ekonomika: placené slučování, každá položka zdražuje jen sama sebe. Bot klepající co 3–5 s: ~3–5 min na stroj, ~40 min na celou cestu.

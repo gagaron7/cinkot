@@ -268,3 +268,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 
 @media (max-height:700px){#gring{width:62px;height:62px}#goaltxt{top:66px}#banner{top:calc(var(--st) + 92px)}}
 @media (min-width:700px){:root{--orb:84px;--side:58px}}
+/* v5: větve stromu, popisky */
+.b0{--bc:#ffc65c}.b1{--bc:#7ab8ff}.b2{--bc:#ff8be8}
+.nd.own .hx{fill:color-mix(in srgb,var(--bc) 30%,#0d0f22)}
+.nd .hl{stroke:var(--bc)}
+.ed.on{stroke:var(--bc);filter:drop-shadow(0 0 4px var(--bc))}
+.nd.cost .hx{stroke:color-mix(in srgb,var(--bc) 70%,transparent)}
+.nd .ni{color:color-mix(in srgb,var(--bc) 35%,#fff)}
+.nd.lock .ni{color:var(--t3)}
+.bh{color:var(--bc)}
+.bh text{fill:var(--bc);font-family:'Space Grotesk',system-ui;font-size:15px;font-weight:700;text-anchor:middle;letter-spacing:.02em}
+.side .eta{position:absolute;bottom:-15px;left:-10px;right:-10px;text-align:center;font-style:normal;font-size:10.5px;font-weight:600;color:var(--t2);pointer-events:none}
+.ri .rl{position:absolute;top:60px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:600;color:var(--t1);white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.8)}
