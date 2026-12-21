@@ -6,6 +6,10 @@ Idle hra pro mobil (HTML5 PWA, bez buildu). Mince se odrážejí v šachtě, ka�
 - Postup se ukládá do localStorage, hra funguje offline (service worker `cinkot-vN`).
 - Lehká vlastní fyzika (`js/physics.js`), ekonomika bez DOM (`js/engine.js`), takže ji jde simulovat v Node.
 
+## v6.2 (December 2026)
+- Orbital Challenges: clean rotating micro-goals at the top with progress bar and instant celebration coin burst.
+- Combo Fever visual aura (glowing orbital combo arc at 5×+) and tier-colored glow on high-tier coins.
+
 ## v6.1 (prosinec 2026)
 - Celá hra v angličtině (Cinkot — Orbital Coin Drop), save kompatibilní.
 

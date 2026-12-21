@@ -242,10 +242,22 @@ export class Renderer {
     // mince
     for (const c of w.coins) {
       const r = c.r, sp = this.sprite(c.t);
+      if (c.t >= 3) { g.fillStyle = TIERS[c.t].c2; g.globalAlpha = 0.16 + Math.sin(t * 6 + c.id) * 0.04; g.beginPath(); g.arc(c.x, c.y, r + 5, 0, TAU); g.fill(); g.globalAlpha = 1; }
       if (c.mu > 1.01 || eng.frenzy > 0) { g.fillStyle = eng.frenzy > 0 ? 'rgba(255,220,80,.35)' : 'rgba(255,230,120,.28)'; g.beginPath(); g.arc(c.x, c.y, r + 4 + Math.sin(t * 12) * 1.2, 0, TAU); g.fill(); }
       g.drawImage(sp, c.x - r - 4, c.y - r - 4, r * 2 + 8, r * 2 + 8);
       if (c.gold) { g.strokeStyle = '#ffd25c'; g.lineWidth = 2.2; g.shadowColor = '#ffc65c'; g.shadowBlur = 10; g.beginPath(); g.arc(c.x, c.y, r + 3, 0, TAU); g.stroke(); g.shadowBlur = 0; const a = t * 3 + c.id; g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(c.x + Math.cos(a) * (r + 3), c.y + Math.sin(a) * (r + 3), 1.8, 0, TAU); g.fill(); }
       if (c.cs > 1 && eng.ul('combo')) { g.strokeStyle = `rgba(255,139,232,${0.25 + c.cs * 0.12})`; g.lineWidth = 1.5; g.beginPath(); g.arc(c.x, c.y, r + 6 + c.cs, 0, TAU); g.stroke(); }
+    }
+    // Combo Fever orbital arc (combo >= 5)
+    if (eng.fever >= 5 && eng.feverT > 0) {
+      const v = m.view, cx = v.x + v.w / 2, cy = v.y + 34, fp = Math.min(1, eng.feverT / 2.2);
+      const col = eng.fever >= 12 ? '#ff8be8' : '#ffc65c';
+      g.save();
+      g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 24, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
+      g.strokeStyle = col; g.lineWidth = 3.5; g.shadowColor = col; g.shadowBlur = 10; g.beginPath(); g.arc(cx, cy, 24, Math.PI * 0.15, Math.PI * (0.15 + 0.7 * fp)); g.stroke();
+      g.shadowBlur = 0; g.fillStyle = col; g.font = '700 12px "Space Grotesk", system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('COMBO ×' + eng.fever, cx, cy + 4);
+      g.restore();
     }
     // zlatý žeton
     const gd = eng.gold; if (gd) { const pr = 1 + Math.sin(t * 8) * 0.12; const gr = g.createRadialGradient(gd.x, gd.y, 2, gd.x, gd.y, 34 * pr); gr.addColorStop(0, 'rgba(255,240,120,1)'); gr.addColorStop(0.35, 'rgba(255,200,40,.7)'); gr.addColorStop(1, 'rgba(255,180,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(gd.x, gd.y, 34 * pr, 0, TAU); g.fill(); g.fillStyle = '#7a4a00'; g.font = `900 ${22 * pr}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', gd.x, gd.y + 1); }

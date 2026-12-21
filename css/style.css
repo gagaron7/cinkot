@@ -299,3 +299,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 #bres.active{background:linear-gradient(145deg,#ff8be8,var(--acc));box-shadow:0 0 26px -2px rgba(255,139,232,.8)}
 #bres.active #rglyph{color:var(--ink)}
 #bres.active #restxt{color:#ff8be8}
+
+/* v6.2: Orbital Challenge pill */
+#chal{position:absolute;top:calc(var(--st) + 92px);left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;display:inline-flex;align-items:center;gap:7px;padding:5px 12px 6px;border-radius:99px;background:rgba(10,12,26,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:11.5px;font-weight:600;color:var(--t1);white-space:nowrap;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#chal .ic{width:14px;height:14px;color:var(--gold)}
+#ch-p{font-style:normal;color:var(--t2);font-variant-numeric:tabular-nums}
+#ch-b{width:38px;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+#ch-f{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--mint));border-radius:4px;transition:width .25s}
+#banner{top:calc(var(--st) + 124px)}

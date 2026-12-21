@@ -235,3 +235,12 @@ export const META = [
 export const REMOVED_UPS = { amerge: [600, 3], aspawn: [900, 3], mdisc: [900, 3] };
 export const REMOVED_META = { auto: [6, 2.0], off: [3, 1.8] };
 export const metaCost = (n, l) => Math.ceil(n.base * Math.pow(n.g, l));
+
+export const CHALLENGES = [
+  { id: 'ring',  ico: 'ring',  target: (k) => 5 + Math.min(15, k * 2), label: (n) => `Pass ${n} Rings` },
+  { id: 'merge', ico: 'merge', target: (k) => 3 + Math.min(8, k),      label: (n) => `Merge ${n} Coins` },
+  { id: 'pad',   ico: 'pad',   target: (k) => 12 + Math.min(30, k * 4), label: (n) => `Pad Hits ${n}` },
+  { id: 'res',   ico: 'res',   target: () => 1,                        label: () => 'Trigger Resonance' },
+  { id: 'combo', ico: 'combo', target: (k) => 5 + Math.min(10, k),     label: (n) => `Reach ${n}× Combo` },
+  { id: 'tier',  ico: 'gcoin', target: (k, top) => Math.min(MAXT + 1, Math.max(4, top + 2)), label: (n) => `Reach Tier ${n}` },
+];

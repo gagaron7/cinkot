@@ -1,5 +1,5 @@
 // Cinkot v6 – herní logika bez DOM (prohlížeč i headless simulace)
-import { MACHINES, TIERS, MAXT, UPS, META, ERAS, eraOf, metaCost, goalOf, machScale, buildMachine, VK, bounceE, REMOVED_UPS, REMOVED_META } from './data.js';
+import { MACHINES, TIERS, MAXT, UPS, META, ERAS, eraOf, CHALLENGES, metaCost, goalOf, machScale, buildMachine, VK, bounceE, REMOVED_UPS, REMOVED_META } from './data.js';
 import { World } from './physics.js';
 
 export const DT = 1 / 120;
@@ -9,7 +9,7 @@ const PADS = [60, 140, 300, 600, 1100, 2000, 3600, 6400, 11000, 19000];
 
 export function newState() {
   return {
-    v: 6, m: 0, best: 0, cash: 0, prog: 0, stage: 0, done: {}, up: {}, padsN: 0, coins: [], disc: [], resCharge: 0, era: 0,
+    v: 6, m: 0, best: 0, cash: 0, prog: 0, stage: 0, done: {}, up: {}, padsN: 0, coins: [], disc: [], resCharge: 0, era: 0, chalIdx: 0, chalProg: 0, chalDone: 0,
     bought: 0, merged: 0, ms: 0, buys: 0,
     cores: 0, life: 0, meta: {}, prest: 0, rate: 0, ts: Date.now(), playT: 0, goldT: 40,
     set: { snd: 1, shake: 1 }, seen: {}, st: { hits: 0, merges: 0, gold: 0, taps: 0 }, fresh: 1, tut: 0,
@@ -19,8 +19,8 @@ export function newState() {
 export class Engine {
   constructor(state, hooks = {}, opt = {}) {
     this.s = state; this.h = hooks; this.stretch = opt.stretch || (() => 0);
-    this.merges = []; this.gold = null; this.frenzy = 0; this.resT = 0; this.rings = []; this.ringCombo = 0; this.ringComboT = 0;
-    this.amT = 0; this.asT = 0; this.rateAcc = 0; this.rateT = 0; this.comboT = 0; this.combo = 0;
+    this.merges = []; this.gold = null; this.frenzy = 0; this.resT = 0; this.rings = []; this.ringCombo = 0; this.ringComboT = 0; this.fever = 0; this.feverT = 0;
+    this.amT = 0; this.asT = 0; this.rateAcc = 0; this.rateT = 0; this.comboT = 0; this.combo = 0; this.fever = 0; this.feverT = 0;
     this.enter(state.m, !state.coins.length && !state.padsN && !state.prog);
   }
   H(name, ...a) { const f = this.h[name]; if (f) f(...a); }
@@ -33,7 +33,7 @@ export class Engine {
     this.mach = buildMachine(MACHINES[m], this.stretch(MACHINES[m]));
     this.w = new World(this.mach);
     this.w.on = (t, a, b, c, d, e, f) => this.onW(t, a, b, c, d, e, f);
-    this.merges.length = 0; this.gold = null; this.resT = 0; this.w.resOn = false; this.ringCombo = 0; this.ringComboT = 0; this.amT = 0; this.asT = 0;
+    this.merges.length = 0; this.gold = null; this.resT = 0; this.w.resOn = false; this.ringCombo = 0; this.ringComboT = 0; this.fever = 0; this.feverT = 0; this.amT = 0; this.asT = 0;
     if (m > s.best) s.best = m;
     const bt = this.mach.bt;
     if (fresh) {
@@ -92,7 +92,36 @@ export class Engine {
   activateResonance() {
     if (!this.canResonance()) return false;
     this.s.resCharge = 0; this.resT = this.resDur; this.w.resOn = true;
-    this.H('resonance', this.resT); return true;
+    this.bumpChal('res', 1); this.H('resonance', this.resT); return true;
+  }
+  get challenge() {
+    const s = this.s, idx = (s.chalIdx || 0) % CHALLENGES.length, ch = CHALLENGES[idx];
+    const top = this.w.coins.reduce((a, c) => Math.max(a, c.t), this.bt);
+    const k = Math.floor((s.chalDone || 0) / CHALLENGES.length);
+    const goal = ch.target(k, top);
+    const prog = ch.id === 'tier' ? Math.min(goal, top + 1) : ch.id === 'combo' ? Math.min(goal, this.fever) : Math.min(goal, s.chalProg || 0);
+    return { id: ch.id, ico: ch.ico, label: ch.label(goal), prog, goal };
+  }
+  bumpChal(kind, amt = 1) {
+    const s = this.s, c = this.challenge;
+    if (c.id !== kind) return;
+    if (kind === 'tier' || kind === 'combo') {
+      if (amt < c.goal) return;
+    } else {
+      s.chalProg = (s.chalProg || 0) + amt;
+      if (s.chalProg < c.goal) return;
+    }
+    const reward = Math.max(this.coinCost() * 1.4, this.s.rate * 18, 80 * this.sc);
+    s.chalDone = (s.chalDone || 0) + 1;
+    s.chalIdx = ((s.chalIdx || 0) + 1) % CHALLENGES.length;
+    s.chalProg = 0;
+    this.earn(reward, this.mach.spawn.x, this.mach.spawn.y + 40, 'gold', null);
+    this.H('chal', c, reward);
+  }
+  bumpFever(n = 1) {
+    this.fever = Math.min(30, this.fever + n);
+    this.feverT = 2.2;
+    this.bumpChal('combo', this.fever);
   }
   syncEra(announce = true) {
     const top = this.w.coins.reduce((a, c) => Math.max(a, c.t), this.bt);
@@ -165,6 +194,7 @@ export class Engine {
       co.lh = now; if (cb && co.cs) { combo = co.cs; v *= 1 + 0.1 * cb * co.cs; }
       let crit = false; const cl = this.ul('crit'); if (cl && kind !== 'coin' && Math.random() < cl * 0.05) { v *= 5; crit = true; }
       this.chargeRes(kind === 'pad' ? 1.5 : 0.45);
+      if (kind === 'pad') { this.bumpChal('pad', 1); this.bumpFever(1); }
       this.earn(v, b, c, kind, co, crit, combo);
     } else if (t === 'laser') { const v = this.coinVal(a) * d * this.zoneMul; this.earn(v, b, c, 'laser', a); this.H('laser', b, c, v); }
     else if (t === 'gate') this.H('gate', a, b);
@@ -266,6 +296,7 @@ export class Engine {
     if (this.frenzy > 0) { this.frenzy -= dt; if (this.frenzy <= 0) this.H('frenzyend'); }
     if (this.resT > 0) { this.resT -= dt; if (this.resT <= 0) { this.resT = 0; this.w.resOn = false; this.H('resend'); } }
     if (this.ringComboT > 0) { this.ringComboT -= dt; if (this.ringComboT <= 0) this.ringCombo = 0; }
+    if (this.feverT > 0) { this.feverT -= dt; if (this.feverT <= 0) this.fever = 0; }
     // dynamické orbitální prstence
     for (const rg of this.rings) {
       rg.flash = Math.max(0, rg.flash - dt * 3);
@@ -279,7 +310,7 @@ export class Engine {
           c.rcd = 0.65; c.rt = 1.8; rg.flash = 1;
           this.ringComboT = 2.4; this.ringCombo = Math.min(12, this.ringCombo + 1);
           const v = this.coinVal(c) * this.ringMul * this.zoneMul * (1 + 0.08 * (this.ringCombo - 1));
-          this.chargeRes(6);
+          this.chargeRes(6); this.bumpFever(2); this.bumpChal('ring', 1);
           this.earn(v, rg.x, rg.y, 'ring', c, false, this.ringCombo);
           this.H('ringpass', c, rg, v, this.ringCombo);
         }
@@ -294,8 +325,9 @@ export class Engine {
         w.remove(q.a); w.remove(q.b); this.merges.splice(i, 1);
         const nt = q.t + 1, c = w.spawn(nt, mx, my, (Math.random() - 0.5) * 120, -260);
         if (q.a.gold || q.b.gold) c.gold = true; else this.rollGold(c);
-        const isNew = !s.disc[nt]; this.noteDisc(nt); this.syncEra(true);
+        const isNew = !s.disc[nt]; this.noteDisc(nt); this.syncEra(true); this.bumpChal('tier', nt + 1);
         if (q.manual) {
+          this.bumpFever(2); this.bumpChal('merge', 1);
           this.chargeRes(14);
           if (this.resT > 0) {
             const rb = this.coinVal(c) * (3 + this.ul('res'));

@@ -102,6 +102,7 @@ H.resmerge = (c, bonus) => { R.ring(c.x, c.y, '#ff8be8', 85); R.burst(c.x, c.y, 
 H.resend = () => { banner('Resonance over', 'res', 1400); };
 H.spark = (c, bonus, n) => { R.burst(c.x, c.y, '#ffe08a', n * 3, 210, 0.65); R.ring(c.x, c.y, '#ffe08a', 52); R.popBudget++; R.pop(c.x, c.y - 16, '+' + money(bonus), 14, '#ffe08a'); };
 H.era = (idx, era) => { audio.era(); buzz([10, 25, 16]); R.confetti(60); R.big(era.name.toUpperCase(), era.col, 'New orbit era'); };
+H.chal = (ch, reward) => { audio.era(); buzz([8, 20, 12]); R.confetti(35); R.big('CHALLENGE', '#ffc65c', '+' + money(reward)); };
 H.addpad = (p) => { audio.pad(); R.ring(p.x, p.y, '#9fd0ff', 50); R.burst(p.x, p.y, '#9fd0ff', 14, 140); save(); };
 H.buyup = () => { audio.buy(); save(); };
 H.buymeta = () => { audio.buy(); save(); };
@@ -269,7 +270,7 @@ function sheetBuild() {
       <button class="tile" data-s="full">${ic('full')}<b>Fullscreen</b></button>
       <button class="tile" data-s="hint">${ic('next')}<b>Home screen</b></button>
       <button class="tile warn" data-s="reset"><i class="fill"></i>${ic('trash')}<b>Hold = reset</b></button>
-    </div><div class="ver">Cinkot 6.1 · works offline · saved in your browser</div>`;
+    </div><div class="ver">Cinkot 6.2 · works offline · saved in your browser</div>`;
   }
   sheetTitle();
 }
@@ -519,6 +520,14 @@ function hud(dt) {
   $('#rate').innerHTML = '<i class="dot"></i>+' + money(s.rate) + '/s';
   const er = ERAS[s.era || 0];
   const ee = $('#era'); if (ee) { const eh = `<i style="background:${er.col};box-shadow:0 0 8px ${er.col}"></i>${er.name}`; if (ee.dataset.h !== eh) { ee.dataset.h = eh; ee.innerHTML = eh; } }
+  // Orbital Challenge pill
+  const ch = eng.challenge, ci = $('#ch-ic'), ct2 = $('#ch-t'), cp = $('#ch-p'), cf = $('#ch-f');
+  if (ci && ct2 && cp && cf) {
+    if (ci.dataset.k !== ch.ico) { ci.dataset.k = ch.ico; ci.innerHTML = ic(ch.ico); }
+    if (ct2.textContent !== ch.label) ct2.textContent = ch.label;
+    const pt = ch.prog + '/' + ch.goal; if (cp.textContent !== pt) cp.textContent = pt;
+    cf.style.width = (clamp(ch.prog / Math.max(1, ch.goal), 0, 1) * 100).toFixed(1) + '%';
+  }
   // Rezonance orb
   const rb = $('#bres'), rp = $('#rprog'), rt = $('#restxt');
   if (rb && rp && rt) {
