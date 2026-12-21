@@ -101,7 +101,7 @@ H.resonance = (dur) => { audio.resonance(); buzz([14, 30, 18]); R.kick(7); R.con
 H.resmerge = (c, bonus) => { R.ring(c.x, c.y, '#ff8be8', 85); R.burst(c.x, c.y, '#ff8be8', 22, 240, 0.7); R.kick(5); R.popBudget++; R.pop(c.x, c.y - 18, '+' + money(bonus), 16, '#ff8be8'); };
 H.resend = () => { banner('Resonance over', 'res', 1400); };
 H.spark = (c, bonus, n) => { R.burst(c.x, c.y, '#ffe08a', n * 3, 210, 0.65); R.ring(c.x, c.y, '#ffe08a', 52); R.popBudget++; R.pop(c.x, c.y - 16, '+' + money(bonus), 14, '#ffe08a'); };
-H.era = (idx, era) => { audio.era(); buzz([10, 25, 16]); R.confetti(60); R.big(era.name.toUpperCase(), era.col, 'New orbit era'); };
+H.era = (idx, era) => { audio.era(); buzz([10, 25, 16]); R.confetti(60); R.big(era.name.toUpperCase(), era.col, 'New orbit era'); banner(era.name.toUpperCase() + ' · New Orbit Era', 'spark', 1800); };
 H.chal = (ch, reward) => { audio.era(); buzz([8, 20, 12]); R.confetti(35); R.big('CHALLENGE', '#ffc65c', '+' + money(reward)); };
 H.addpad = (p) => { audio.pad(); R.ring(p.x, p.y, '#9fd0ff', 50); R.burst(p.x, p.y, '#9fd0ff', 14, 140); save(); };
 H.buyup = () => { audio.buy(); save(); };
@@ -270,7 +270,7 @@ function sheetBuild() {
       <button class="tile" data-s="full">${ic('full')}<b>Fullscreen</b></button>
       <button class="tile" data-s="hint">${ic('next')}<b>Home screen</b></button>
       <button class="tile warn" data-s="reset"><i class="fill"></i>${ic('trash')}<b>Hold = reset</b></button>
-    </div><div class="ver">Cinkot 6.2 · works offline · saved in your browser</div>`;
+    </div><div class="rstats"><div class="rs">${ic('merge')}<b>${state.st.merges || 0}</b><i>Merges</i></div><div class="rs">${ic('combo')}<b>${state.st.bestCombo || 0}×</b><i>Best Combo</i></div><div class="rs">${ic('ring')}<b>${state.st.rings || 0}</b><i>Rings</i></div><div class="rs">${ic('gcoin')}<b>${state.chalDone || 0}</b><i>Challenges</i></div></div><div class="ver">Cinkot 6.3 · works offline · saved in your browser</div>`;
   }
   sheetTitle();
 }

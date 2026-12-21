@@ -12,7 +12,7 @@ export function newState() {
     v: 6, m: 0, best: 0, cash: 0, prog: 0, stage: 0, done: {}, up: {}, padsN: 0, coins: [], disc: [], resCharge: 0, era: 0, chalIdx: 0, chalProg: 0, chalDone: 0,
     bought: 0, merged: 0, ms: 0, buys: 0,
     cores: 0, life: 0, meta: {}, prest: 0, rate: 0, ts: Date.now(), playT: 0, goldT: 40,
-    set: { snd: 1, shake: 1 }, seen: {}, st: { hits: 0, merges: 0, gold: 0, taps: 0 }, fresh: 1, tut: 0,
+    set: { snd: 1, shake: 1 }, seen: {}, st: { hits: 0, merges: 0, gold: 0, taps: 0, rings: 0, bestCombo: 0 }, fresh: 1, tut: 0,
   };
 }
 
@@ -120,6 +120,7 @@ export class Engine {
   }
   bumpFever(n = 1) {
     this.fever = Math.min(30, this.fever + n);
+    if (this.fever > (this.s.st.bestCombo || 0)) this.s.st.bestCombo = this.fever;
     this.feverT = 2.2;
     this.bumpChal('combo', this.fever);
   }
@@ -310,7 +311,7 @@ export class Engine {
           c.rcd = 0.65; c.rt = 1.8; rg.flash = 1;
           this.ringComboT = 2.4; this.ringCombo = Math.min(12, this.ringCombo + 1);
           const v = this.coinVal(c) * this.ringMul * this.zoneMul * (1 + 0.08 * (this.ringCombo - 1));
-          this.chargeRes(6); this.bumpFever(2); this.bumpChal('ring', 1);
+          this.s.st.rings = (this.s.st.rings || 0) + 1; this.chargeRes(6); this.bumpFever(2); this.bumpChal('ring', 1);
           this.earn(v, rg.x, rg.y, 'ring', c, false, this.ringCombo);
           this.H('ringpass', c, rg, v, this.ringCombo);
         }

@@ -237,6 +237,23 @@ export class Renderer {
       for (let i = 2; i < c.tr.length; i += 2) { g.globalAlpha = (i / c.tr.length) * baseA; g.lineWidth = c.r * (c.rt > 0 ? 1.45 : 1.15) * i / c.tr.length; g.beginPath(); g.moveTo(c.tr[i - 2], c.tr[i - 1]); g.lineTo(c.tr[i], c.tr[i + 1]); g.stroke(); }
       g.globalAlpha = 1;
     }
+    // Merge-Ready Spark: subtle pulsing hairline arc between nearby same-tier coins (zero auto-merge)
+    let mArcs = 0;
+    for (let i = 0; i < w.coins.length && mArcs < 4; i++) {
+      const a = w.coins[i]; if (a.mg || a.t >= TIERS.length - 1) continue;
+      for (let j = i + 1; j < w.coins.length && mArcs < 4; j++) {
+        const b = w.coins[j]; if (b.mg || b.t !== a.t) continue;
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        if (d > a.r + b.r && d < 76) {
+          mArcs++;
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 10 * Math.sin(t * 5 + i);
+          g.save(); g.strokeStyle = TIERS[a.t].c2; g.globalAlpha = (1 - d / 76) * (0.35 + 0.25 * Math.sin(t * 8 + i));
+          g.lineWidth = 1.4; g.setLineDash([4, 4]);
+          g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo(mx, my, b.x, b.y); g.stroke();
+          g.restore();
+        }
+      }
+    }
     // slučování – záblesk mezi mincemi
     for (const q of eng.merges) { const k = Math.min(1, q.k); g.strokeStyle = `rgba(255,255,255,${0.3 + k * 0.6})`; g.lineWidth = 2 + k * 5; g.beginPath(); g.moveTo(q.a.x, q.a.y); g.lineTo(q.b.x, q.b.y); g.stroke(); g.fillStyle = `rgba(255,255,255,${k * 0.8})`; g.beginPath(); g.arc((q.a.x + q.b.x) / 2, (q.a.y + q.b.y) / 2, 4 + k * 12, 0, TAU); g.fill(); }
     // mince

@@ -6,6 +6,10 @@ Idle hra pro mobil (HTML5 PWA, bez buildu). Mince se odrážejí v šachtě, ka�
 - Postup se ukládá do localStorage, hra funguje offline (service worker `cinkot-vN`).
 - Lehká vlastní fyzika (`js/physics.js`), ekonomika bez DOM (`js/engine.js`), takže ji jde simulovat v Node.
 
+## v6.3 (December 2026)
+- Merge-Ready Spark: subtle pulsing hairline arc between nearby same-tier coins (still 100% manual merge).
+- Era transition banner (1.8s) and compact Run Stats strip (Merges, Best Combo, Rings, Challenges) in Settings.
+
 ## v6.2 (December 2026)
 - Orbital Challenges: clean rotating micro-goals at the top with progress bar and instant celebration coin burst.
 - Combo Fever visual aura (glowing orbital combo arc at 5×+) and tier-colored glow on high-tier coins.

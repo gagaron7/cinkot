@@ -307,3 +307,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 #ch-b{width:38px;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
 #ch-f{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--mint));border-radius:4px;transition:width .25s}
 #banner{top:calc(var(--st) + 124px)}
+
+/* v6.3: compact Run Stats strip */
+.rstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 16px 4px}
+.rs{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:16px;background:rgba(255,255,255,.04)}
+.rs .ic{width:16px;height:16px;color:var(--acc)}
+.rs b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--t1)}
+.rs i{font-style:normal;font-size:10px;font-weight:600;color:var(--t2);white-space:nowrap}
