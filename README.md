@@ -6,6 +6,9 @@ Idle hra pro mobil (HTML5 PWA, bez buildu). Mince se odrážejí v šachtě, ka�
 - Postup se ukládá do localStorage, hra funguje offline (service worker `cinkot-vN`).
 - Lehká vlastní fyzika (`js/physics.js`), ekonomika bez DOM (`js/engine.js`), takže ji jde simulovat v Node.
 
+## v6.1 (prosinec 2026)
+- Celá hra v angličtině (Cinkot — Orbital Coin Drop), save kompatibilní.
+
 ## v6.0 (prosinec 2026)
 - Dynamické orbitální prstence na ploše: průlet mincí násobí hodnotu, rozsvítí jiskrovou stopu a hraje stoupající pentatonický tón.
 - Hráčem aktivovaná Rezonance: nabíjí se odrazy, prstenci a ručním sloučením (obvodový ukazatel + orbitální tlačítko); po klepnutí spustí 6s gravitační vír s bonusem za každé ruční sloučení.

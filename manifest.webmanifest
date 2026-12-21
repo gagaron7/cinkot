@@ -1,7 +1,7 @@
 {
-  "name": "Cinkot – mincová lavina",
+  "name": "Cinkot — Orbital Coin Drop",
   "short_name": "Cinkot",
-  "description": "Idle hra: mince se odrážejí, každý náraz vydělává. Slučuj, stav podložky a dobývej vesmír.",
+  "description": "Idle physics game: coins bounce, every hit pays. Merge, build pads and conquer the universe.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
@@ -9,7 +9,7 @@
   "orientation": "portrait",
   "background_color": "#0d1124",
   "theme_color": "#0d1124",
-  "lang": "cs",
+  "lang": "en",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="cs">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Cinkot</title>
-<meta name="description" content="Idle hra: mince se odrážejí, každý náraz vydělává. Slučuj, stav podložky a dobývej vesmír.">
+<title>Cinkot — Orbital Coin Drop</title>
+<meta name="description" content="Idle physics game: coins bounce, every hit pays. Merge, build pads and conquer the universe.">
 <meta name="theme-color" content="#070812">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/sg-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=6.1">
 </head>
 <body>
 <div id="app">
@@ -22,12 +22,12 @@
   <header id="hud">
     <div id="cashbox"><div id="cash">$0</div><div id="rate">+0/s</div><div id="era"></div></div>
     <div id="hudr">
-      <button id="bres" aria-label="Rezonance">
+      <button id="bres" aria-label="Resonance">
         <svg viewBox="0 0 52 52"><circle class="tr" cx="26" cy="26" r="22"/><circle id="rprog" class="pr" cx="26" cy="26" r="22" pathLength="100"/></svg>
         <span id="rglyph"></span>
         <b id="restxt">0 %</b>
       </button>
-      <button id="gring" aria-label="Cíl a cesta">
+      <button id="gring" aria-label="Goal and road">
       <svg viewBox="0 0 72 72"><circle class="tr" cx="36" cy="36" r="30"/><circle id="gprog" class="pr" cx="36" cy="36" r="30" pathLength="100"/><g id="gticks"></g></svg>
       <span id="mglyph"></span>
       <b id="goaltxt"></b>
@@ -38,17 +38,17 @@
   <div id="coach" class="off"><div id="spot"></div><div id="bubble"></div></div>
   <button id="bnext" class="off"></button>
   <nav id="dock">
-    <button id="btree" class="side" aria-label="Strom vylepšení"><i class="badge"></i></button>
-    <button id="bcoin" class="orb act" aria-label="Přidat minci"></button>
-    <button id="bmerge" class="orb act" aria-label="Sloučit"></button>
-    <button id="bpad" class="orb act" aria-label="Podložka"></button>
+    <button id="btree" class="side" aria-label="Upgrade tree"><i class="badge"></i></button>
+    <button id="bcoin" class="orb act" aria-label="Add coin"></button>
+    <button id="bmerge" class="orb act" aria-label="Merge"></button>
+    <button id="bpad" class="orb act" aria-label="Pad"></button>
     <button id="bmenu" class="side" aria-label="Menu"><i class="badge"></i></button>
   </nav>
   <div id="radial" class="off"></div>
-  <section id="sheet" class="off" aria-hidden="true"><div class="scrim"></div><div class="sh"><div class="grab"></div><header class="shh"><div id="sh-t"></div><button id="sh-x" class="mini" aria-label="Zavřít"></button></header><div id="sh-b"></div></div></section>
+  <section id="sheet" class="off" aria-hidden="true"><div class="scrim"></div><div class="sh"><div class="grab"></div><header class="shh"><div id="sh-t"></div><button id="sh-x" class="mini" aria-label="Close"></button></header><div id="sh-b"></div></div></section>
   <section id="stage" class="off"><div class="st-in" id="st-in"></div></section>
   <div id="toast"></div>
 </div>
-<script type="module" src="js/main.js?v=6"></script>
+<script type="module" src="js/main.js?v=6.1"></script>
 </body>
 </html>
