@@ -31,15 +31,27 @@ export const audio = {
     if (now - this.lastHit < 0.04) return; this.lastHit = now;
     if (now - this.hcT > 0.4) this.hc = 0; this.hcT = now; this.hc++;
     const idx = 5 + (this.hc % 14) - Math.floor(tier / 3);
-    if (kind === 'pad') this.tone(note(idx + 5), 0.16, 'triangle', 0.09, 0, 1.4);
-    else this.tone(note(idx), 0.08 + tier * 0.006, tier > 7 ? 'triangle' : 'sine', 0.06 + Math.min(0.04, tier * 0.004));
+    if (kind === 'pad') { this.tone(note(idx + 5), 0.17, 'triangle', 0.095, 0, 1.38); this.tone(note(idx + 10), 0.08, 'sine', 0.035, 0.02); }
+    else this.tone(note(idx), 0.085 + tier * 0.006, tier > 7 ? 'triangle' : 'sine', 0.06 + Math.min(0.045, tier * 0.004));
   },
   merge(tier, combo) {
     const r = 2 + Math.min(combo, 12);
     [0, 2, 4].forEach((k, i) => this.tone(note(r + k), 0.18, 'triangle', 0.11, i * 0.06));
     this.tone(note(r + 7), 0.3, 'sine', 0.08, 0.18);
-    if (tier > 3) this.tone(70 + tier * 6, 0.35, 'sine', 0.2, 0, 0.5);
-    this.noise(0.18, 0.05, 2500);
+    this.tone(72 + Math.min(tier, 12) * 5, 0.28, 'sine', tier > 3 ? 0.18 : 0.1, 0, 0.55);
+    this.noise(0.16, 0.055, 2600);
+  },
+  ring(combo = 1) {
+    const idx = 7 + Math.min(combo, 12);
+    this.tone(note(idx), 0.22, 'sine', 0.09, 0, 1.06);
+    this.tone(note(idx + 5), 0.26, 'triangle', 0.06, 0.04);
+  },
+  resonance() {
+    [0, 2, 4, 7, 9, 12].forEach((k, i) => this.tone(note(4 + k), 0.48, i % 2 ? 'sine' : 'triangle', 0.085, i * 0.055));
+    this.tone(110, 0.6, 'sine', 0.14, 0, 1.5);
+  },
+  era() {
+    [0, 4, 7, 10, 14].forEach((k, i) => this.tone(note(6 + k), 0.45, 'triangle', 0.085, i * 0.075));
   },
   buy() { this.tone(660, 0.07, 'square', 0.04); this.tone(990, 0.09, 'square', 0.04, 0.06); },
   coin() { this.tone(880, 0.06, 'triangle', 0.08, 0, 1.5); },

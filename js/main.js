@@ -1,5 +1,5 @@
-// Cinkot v5 – UI „Orbital“: plovoucí HUD, dok s koulemi, radiální menu, sheety s gesty, grafový strom
-import { TIERS, MACHINES, UPS, META, BRANCHES, fmt, fmtTime } from './data.js';
+// Cinkot v6 – UI „Orbital“: plovoucí HUD, dok s koulemi, radiální menu, sheety s gesty, grafový strom
+import { TIERS, MACHINES, UPS, META, BRANCHES, ERAS, fmt, fmtTime } from './data.js';
 import { Engine, loadState, DT, SAVE_KEY } from './engine.js';
 import { Renderer, drawCoinSprite } from './render.js';
 import { audio } from './audio.js';
@@ -66,11 +66,12 @@ function theme() {
   app.style.setProperty('--acc', m.accent);
   app.style.setProperty('--acc2', `rgb(${clamp(b + 40, 0, 255)},${clamp(r * 0.5, 0, 255) | 0},${clamp(g + 60, 0, 255)})`);
   $('#mglyph').innerHTML = ic(mIc(state.m));
+  $('#rglyph').innerHTML = ic('res');
 }
 
 // ---------- hooky z enginu ----------
 const H = eng.h;
-const popCol = (kind, c, crit) => crit ? '#ffc65c' : kind === 'pad' ? '#9fd0ff' : kind === 'laser' ? '#ff8be8' : kind === 'hole' ? '#d6a8ff' : kind === 'gold' ? '#ffc65c' : (c && c.mu > 1.01) ? '#ffe08a' : '#6cf0b4';
+const popCol = (kind, c, crit) => crit ? '#ffc65c' : kind === 'ring' ? '#6cf0b4' : kind === 'res' ? '#ff8be8' : kind === 'spark' ? '#ffe08a' : kind === 'pad' ? '#9fd0ff' : kind === 'laser' ? '#ff8be8' : kind === 'hole' ? '#d6a8ff' : kind === 'gold' ? '#ffc65c' : (c && c.mu > 1.01) ? '#ffe08a' : '#6cf0b4';
 let hitsFrame = 0, lastAutoSnd = 0;
 H.hit = (x, y, v, kind, c, crit, combo) => {
   const t = c ? c.t : 5; hitsFrame++;
@@ -80,7 +81,7 @@ H.hit = (x, y, v, kind, c, crit, combo) => {
   const big = Math.log10(1 + v / (eng.sc * 0.3));
   if (crit) { R.popBudget++; R.pop(x, y - 8, '×5 ' + money(v), 16, '#ffc65c'); R.kick(2); }
   else if (combo >= 3 && eng.ul('combo')) { R.pop(x, y, '×' + (1 + 0.1 * eng.ul('combo') * combo).toFixed(1) + ' ' + money(v), clamp(11 + 2 * big, 11, 20), '#ff8be8'); }
-  else if (v >= R.refV * 0.05) R.pop(x, y, '+' + money(v), clamp(10 + 2 * big, 10, 20), c && c.gold ? '#ffd25c' : popCol(kind, c));
+  else if (v >= 0.1 && v >= R.refV * 0.05) R.pop(x, y, '+' + money(v), clamp(10 + 2 * big, 10, 20), c && c.gold ? '#ffd25c' : popCol(kind, c));
   if (kind === 'pad') R.kick(0.4);
 };
 H.merge = (c, t, combo, isNew, manual) => {
@@ -94,6 +95,13 @@ H.merge = (c, t, combo, isNew, manual) => {
 H.addcoin = () => audio.coin();
 H.golden = (c) => { R.ring(c.x, c.y, '#ffd25c', 46); R.burst(c.x, c.y, '#ffd25c', 16, 160, 0.6); R.popBudget++; R.pop(c.x, c.y - 14, 'ZLATÁ ×3', 14, '#ffd25c'); buzz(8); };
 H.chain = (c) => { R.ring(c.x, c.y, '#ff8be8', 60); R.popBudget++; R.pop(c.x, c.y - 16, 'ŘETĚZ!', 15, '#ff8be8'); };
+H.ringpass = (c, rg, v, combo) => { audio.ring(combo); R.burst(rg.x, rg.y, '#6cf0b4', 12, 170, 0.55); R.ring(rg.x, rg.y, '#6cf0b4', 44); R.popBudget++; R.pop(rg.x, rg.y - 10, (combo > 1 ? '♪×' + combo + ' ' : '+') + money(v), 14, '#6cf0b4'); };
+H.resready = () => { banner('Rezonance připravena — klepni nahoře', 'res', 2600); audio.gold(); buzz(12); };
+H.resonance = (dur) => { audio.resonance(); buzz([14, 30, 18]); R.kick(7); R.confetti(45); R.big('REZONANCE', '#6cf0b4', '×' + eng.resMul.toFixed(1) + ' · ' + Math.round(dur) + ' s'); };
+H.resmerge = (c, bonus) => { R.ring(c.x, c.y, '#ff8be8', 85); R.burst(c.x, c.y, '#ff8be8', 22, 240, 0.7); R.kick(5); R.popBudget++; R.pop(c.x, c.y - 18, '+' + money(bonus), 16, '#ff8be8'); };
+H.resend = () => { banner('Rezonance skončila', 'res', 1400); };
+H.spark = (c, bonus, n) => { R.burst(c.x, c.y, '#ffe08a', n * 3, 210, 0.65); R.ring(c.x, c.y, '#ffe08a', 52); R.popBudget++; R.pop(c.x, c.y - 16, '+' + money(bonus), 14, '#ffe08a'); };
+H.era = (idx, era) => { audio.era(); buzz([10, 25, 16]); R.confetti(60); R.big(era.name.toUpperCase(), era.col, 'Nová éra orbity'); };
 H.addpad = (p) => { audio.pad(); R.ring(p.x, p.y, '#9fd0ff', 50); R.burst(p.x, p.y, '#9fd0ff', 14, 140); save(); };
 H.buyup = () => { audio.buy(); save(); };
 H.buymeta = () => { audio.buy(); save(); };
@@ -261,7 +269,7 @@ function sheetBuild() {
       <button class="tile" data-s="full">${ic('full')}<b>Celá obrazovka</b></button>
       <button class="tile" data-s="hint">${ic('next')}<b>Na plochu</b></button>
       <button class="tile warn" data-s="reset"><i class="fill"></i>${ic('trash')}<b>Podrž = smazat</b></button>
-    </div><div class="ver">Cinkot 5.0 · funguje i bez internetu · ukládá se v prohlížeči</div>`;
+    </div><div class="ver">Cinkot 6.0 · funguje i bez internetu · ukládá se v prohlížeči</div>`;
   }
   sheetTitle();
 }
@@ -296,9 +304,9 @@ let tv = null; // {kind, nodes, pos, x, y, k, w, h}
 function nodeList(kind) { return kind === 'up' ? UPS : META; }
 function nodeIcon(kind, n) { return kind === 'up' ? UPI[n.id] : MTI[n.id]; }
 function layoutTree(nodes) {
-  const pos = {}, RS = 118;
-  for (const n of nodes) pos[n.id] = [(n.col - 1) * (104 + n.row * 16), -(n.row + 1) * RS];
-  pos._root = [0, 70];
+  const pos = {}, RS = 104;
+  for (const n of nodes) pos[n.id] = [(n.col - 1) * (102 + n.row * 10), -(n.row + 1) * RS];
+  pos._root = [0, 66];
   return pos;
 }
 function edgePath(a, b) { const my = (a[1] + b[1]) / 2; return `M${a[0]} ${a[1]}C${a[0]} ${my} ${b[0]} ${my} ${b[0]} ${b[1]}`; }
@@ -311,19 +319,19 @@ function buildTree(kind) {
     const [x, y] = pos[n.id];
     nds += `<g class="nd b${n.col}" data-n="${n.id}" transform="translate(${x} ${y})"><circle r="50" fill="transparent"/><path class="gl" d="${HEX(44)}"/><path class="sr" d="${HEX(41)}"/><path class="hx" d="${HEX(33)}"/><path class="hl" d="${HEX(37)}" pathLength="100"/><path class="hp" d="${HEX(37)}" pathLength="100"/><use class="ni" href="#i-${nodeIcon(kind, n)}" x="-14" y="-17" width="28" height="28"/><text class="nl" y="22"></text><text class="nc" y="58"></text></g>`;
   }
-  const RS = 118, topY = -(Math.max(...nodes.map((n) => n.row)) + 1) * RS - 74;
+  const RS = 104, topY = -(Math.max(...nodes.map((n) => n.row)) + 1) * RS - 68;
   let heads = ''; BRANCHES.forEach((br, c) => { const x = (c - 1) * 152; heads += `<g class="bh b${c}" transform="translate(${x} ${topY})"><use href="#i-${br.ico}" x="-11" y="-30" width="22" height="22"/><text y="6">${br.name}</text></g>`; });
   const [rx, ry] = pos._root;
   const root = `<g class="nd root" data-n="_root" transform="translate(${rx} ${ry})"><circle r="56" fill="transparent"/><path class="hx" d="${HEX(42)}"/><use class="ni" href="#i-${kind === 'up' ? mIc(state.m) : 'flame'}" x="-18" y="-18" width="36" height="36"/><text y="66"></text></g>`;
-  let dots = ''; for (let gx = -420; gx <= 420; gx += 42) for (let gy = -620; gy <= 200; gy += 42) dots += `<circle class="bgdot" cx="${gx}" cy="${gy}" r="1.2"/>`;
+  let dots = ''; for (let gx = -420; gx <= 420; gx += 42) for (let gy = -720; gy <= 200; gy += 42) dots += `<circle class="bgdot" cx="${gx}" cy="${gy}" r="1.2"/>`;
   b.innerHTML = `<div class="tvw" id="tvw"><svg id="tsvg"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><g id="tg">${dots}${edges}${heads}${root}${nds}</g></svg></div><div class="card" id="card"></div>`;
   // velikost pohledu
   const vw = b.clientWidth, vh = b.clientHeight;
   const xs = Object.values(pos).map((p) => p[0]), ys = Object.values(pos).map((p) => p[1]).concat([topY - 20]);
   const bw = Math.max(...xs) - Math.min(...xs) + 130, bh = Math.max(...ys) - Math.min(...ys) + 170;
-  const k = clamp(Math.min(vw / bw, (vh - 120) / bh), 0.55, 1.15);
+  const k = clamp(Math.min(vw / bw, (vh - 155) / bh), 0.50, 1.12);
   const cxw = (Math.max(...xs) + Math.min(...xs)) / 2, cyw = (Math.max(...ys) + Math.min(...ys)) / 2;
-  tv = { kind, nodes, pos, k, x: vw / 2 - cxw * k, y: (vh - 110) / 2 - cyw * k + 10, k0: k };
+  tv = { kind, nodes, pos, k, x: vw / 2 - cxw * k, y: (vh - 155) / 2 - cyw * k + 4, k0: k };
   applyTv(); treeRefresh(); bindTree();
 }
 function applyTv() { const g = $('#tg'); if (g && tv) g.setAttribute('transform', `translate(${tv.x.toFixed(1)} ${tv.y.toFixed(1)}) scale(${tv.k.toFixed(3)})`); }
@@ -509,6 +517,17 @@ function hud(dt) {
   const ct = fmt(dispCash); if (ct !== lastCashTxt) { lastCashTxt = ct; $('#cash').innerHTML = '<span class="cur">$</span>' + ct; }
   hudT -= dt; if (hudT > 0) return; hudT = 0.12;
   $('#rate').innerHTML = '<i class="dot"></i>+' + money(s.rate) + '/s';
+  const er = ERAS[s.era || 0];
+  const ee = $('#era'); if (ee) { const eh = `<i style="background:${er.col};box-shadow:0 0 8px ${er.col}"></i>${er.name}`; if (ee.dataset.h !== eh) { ee.dataset.h = eh; ee.innerHTML = eh; } }
+  // Rezonance orb
+  const rb = $('#bres'), rp = $('#rprog'), rt = $('#restxt');
+  if (rb && rp && rt) {
+    const active = eng.resT > 0, ready = eng.canResonance(), pct = active ? (eng.resT / eng.resDur) * 100 : (s.resCharge || 0);
+    rb.classList.toggle('ready', ready); rb.classList.toggle('active', active);
+    rp.style.strokeDasharray = `${clamp(pct, 0, 100).toFixed(1)} 100`;
+    const rtxt = active ? eng.resT.toFixed(1) + ' s' : ready ? 'Rezonance!' : Math.floor(pct) + ' %';
+    if (rt.textContent !== rtxt) rt.textContent = rtxt;
+  }
   const goal = eng.goal, p = clamp(s.prog / goal, 0, 1), done = s.done[s.m], endless = m.endless;
   $('#gprog').style.strokeDasharray = `${(p * 100).toFixed(1)} 100`;
   $('#goaltxt').textContent = endless ? `Vlna ${s.stage + 1} · ${money(goal)}` : done ? 'Hotovo ✓' : 'Cíl ' + money(goal);
@@ -525,7 +544,8 @@ function hud(dt) {
   const mt = $('#mtag'), mtt = pair ? '×3' : ''; if (mt.textContent !== mtt) mt.textContent = mtt; mt.style.display = pair ? '' : 'none';
   setOrb($('#bpad'), '#ppad', pc, okp, pmax ? 'MAX' : null, rec === 'p');
   const pt = $('#ptag'), ptt = s.padsN + '/' + eng.padMax; if (pt.textContent !== ptt) pt.textContent = ptt;
-  if (eng.frenzy > 0) banner('Horečka ×3 · ' + Math.ceil(eng.frenzy) + 's', 'spark', 400);
+  if (eng.resT > 0) banner('Rezonance ×' + eng.resMul.toFixed(1) + ' · ' + Math.ceil(eng.resT) + ' s', 'res', 350);
+  else if (eng.frenzy > 0) banner('Horečka ×3 · ' + Math.ceil(eng.frenzy) + 's', 'spark', 400);
   const anyUp = UPS.some((u) => eng.upState(u.id) === 'ok');
   $('#btree').classList.toggle('dot', anyUp);
   $('#bmenu').classList.toggle('dot', eng.canPrestige() || (state.prest > 0 && META.some((n) => eng.metaCan(n.id) === 'ok')));
@@ -551,6 +571,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { sav
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // ---------- start ----------
+$('#bres').onclick = () => {
+  audio.init();
+  if (!running) return;
+  if (eng.activateResonance()) return;
+  if (eng.resT > 0) toast('Rezonance běží — slučuj mince pro bonus!', 'res');
+  else toast('Rezonance ' + Math.floor(state.resCharge || 0) + ' % · nabíjí se odrazy, prstenci a sloučením', 'res');
+};
 theme(); resize();
 if (state._migrated) {
   delete state._migrated; save();

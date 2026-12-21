@@ -1,5 +1,5 @@
-// Cinkot v5 – herní logika bez DOM (prohlížeč i headless simulace)
-import { MACHINES, TIERS, MAXT, UPS, META, metaCost, goalOf, machScale, buildMachine, VK, bounceE, REMOVED_UPS, REMOVED_META } from './data.js';
+// Cinkot v6 – herní logika bez DOM (prohlížeč i headless simulace)
+import { MACHINES, TIERS, MAXT, UPS, META, ERAS, eraOf, metaCost, goalOf, machScale, buildMachine, VK, bounceE, REMOVED_UPS, REMOVED_META } from './data.js';
 import { World } from './physics.js';
 
 export const DT = 1 / 120;
@@ -9,7 +9,7 @@ const PADS = [60, 140, 300, 600, 1100, 2000, 3600, 6400, 11000, 19000];
 
 export function newState() {
   return {
-    v: 5, m: 0, best: 0, cash: 0, prog: 0, stage: 0, done: {}, up: {}, padsN: 0, coins: [], disc: [],
+    v: 6, m: 0, best: 0, cash: 0, prog: 0, stage: 0, done: {}, up: {}, padsN: 0, coins: [], disc: [], resCharge: 0, era: 0,
     bought: 0, merged: 0, ms: 0, buys: 0,
     cores: 0, life: 0, meta: {}, prest: 0, rate: 0, ts: Date.now(), playT: 0, goldT: 40,
     set: { snd: 1, shake: 1 }, seen: {}, st: { hits: 0, merges: 0, gold: 0, taps: 0 }, fresh: 1, tut: 0,
@@ -19,8 +19,8 @@ export function newState() {
 export class Engine {
   constructor(state, hooks = {}, opt = {}) {
     this.s = state; this.h = hooks; this.stretch = opt.stretch || (() => 0);
-    this.merges = []; this.gold = null; this.frenzy = 0; this.amT = 0; this.asT = 0; this.rateAcc = 0; this.rateT = 0;
-    this.comboT = 0; this.combo = 0;
+    this.merges = []; this.gold = null; this.frenzy = 0; this.resT = 0; this.rings = []; this.ringCombo = 0; this.ringComboT = 0;
+    this.amT = 0; this.asT = 0; this.rateAcc = 0; this.rateT = 0; this.comboT = 0; this.combo = 0;
     this.enter(state.m, !state.coins.length && !state.padsN && !state.prog);
   }
   H(name, ...a) { const f = this.h[name]; if (f) f(...a); }
@@ -33,11 +33,11 @@ export class Engine {
     this.mach = buildMachine(MACHINES[m], this.stretch(MACHINES[m]));
     this.w = new World(this.mach);
     this.w.on = (t, a, b, c, d, e, f) => this.onW(t, a, b, c, d, e, f);
-    this.merges.length = 0; this.gold = null; this.amT = 0; this.asT = 0;
+    this.merges.length = 0; this.gold = null; this.resT = 0; this.w.resOn = false; this.ringCombo = 0; this.ringComboT = 0; this.amT = 0; this.asT = 0;
     if (m > s.best) s.best = m;
     const bt = this.mach.bt;
     if (fresh) {
-      s.up = {}; s.padsN = 0; s.prog = 0; s.coins = []; s.goldT = 35; s.bought = 0; s.merged = 0; s.ms = 0; s.buys = 0;
+      s.up = {}; s.padsN = 0; s.prog = 0; s.coins = []; s.goldT = 35; s.bought = 0; s.merged = 0; s.ms = 0; s.buys = 0; s.resCharge = 0;
       s.cash = Math.ceil(P.startCash * this.sc);
       this.w.spawn(bt, this.mach.spawn.x, this.mach.spawn.y, 0, 0);
       for (let i = 0; i < this.ml('start'); i++) this.w.spawn(bt, this.mach.spawn.x + (i - 2) * 12, this.mach.spawn.y + 10, (Math.random() - 0.5) * 80, 0);
@@ -48,6 +48,8 @@ export class Engine {
     s.padsN = Math.min(s.padsN, this.mach.pads.length);
     for (let i = 0; i < s.padsN; i++) this.w.addPad(this.mach.pads[i]);
     this.applyBounce();
+    this.syncRings();
+    this.syncEra(false);
     this.H('enter', m);
   }
   nextMachine() {
@@ -59,7 +61,45 @@ export class Engine {
   get prestF() { return 1 + (this.s.prest || 0); }
   get bt() { return this.mach.bt; }
   get bounceE() { return Math.min(0.95, bounceE(this.ul('bounce')) + 0.04 * this.ml('bounce')); }
-  applyBounce() { const e = this.bounceE, f = clamp01((e - 0.15) / 0.75); this.w.e = e; this.w.minB = Math.sqrt(2 * this.w.g * (5 + 50 * f)); }
+  applyBounce() {
+    const e = this.bounceE, f = clamp01((e - 0.15) / 0.75);
+    this.w.e = e; this.w.minB = Math.sqrt(2 * this.w.g * (5 + 50 * f));
+    this.w.padBoost = 1 + 0.05 * this.ul('padv') + 0.12 * this.ul('impulse');
+  }
+  get ringCount() { return Math.min(3, 1 + (this.ul('ring') >= 2 ? 1 : 0) + this.ml('mring')); }
+  get ringMul() { return 2 + 0.5 * this.ul('ring'); }
+  get resDur() { return 6 + 1.5 * this.ul('res'); }
+  get resMul() { return 2 + 0.3 * this.ul('res') + 0.15 * this.ml('mres'); }
+  get resChargeRate() { return 1 + 0.15 * this.ml('mres'); }
+  syncRings() {
+    const n = this.ringCount, v = this.mach.view, cx = v.x + v.w / 2;
+    const ys = [0.34, 0.58, 0.46];
+    while (this.rings.length < n) {
+      const i = this.rings.length;
+      const rad = this.mach.rad ? 25 : 27;
+      const cy = v.y + v.h * ys[i % ys.length];
+      this.rings.push({ x: cx, y: cy, cx, cy, ax: this.mach.rad ? 76 : 92, ay: 20, sp: 0.72 + i * 0.22, ph: i * Math.PI, r: rad, flash: 0 });
+    }
+    if (this.rings.length > n) this.rings.length = n;
+  }
+  chargeRes(amt) {
+    if (this.resT > 0) return;
+    const prev = this.s.resCharge || 0;
+    this.s.resCharge = Math.min(100, prev + amt * this.resChargeRate);
+    if (prev < 100 && this.s.resCharge >= 100) this.H('resready');
+  }
+  canResonance() { return (this.s.resCharge || 0) >= 100 && this.resT <= 0; }
+  activateResonance() {
+    if (!this.canResonance()) return false;
+    this.s.resCharge = 0; this.resT = this.resDur; this.w.resOn = true;
+    this.H('resonance', this.resT); return true;
+  }
+  syncEra(announce = true) {
+    const top = this.w.coins.reduce((a, c) => Math.max(a, c.t), this.bt);
+    const e = eraOf(top);
+    if (e > (this.s.era || 0)) { this.s.era = e; if (announce) this.H('era', e, ERAS[e]); }
+    else if (!announce) this.s.era = Math.max(this.s.era || 0, e);
+  }
 
   // ---------- ekonomika ----------
   get discN() { let d = 0; for (const x of this.s.disc) if (x) d++; return d; }
@@ -67,7 +107,7 @@ export class Engine {
     const s = this.s;
     return (1 + 0.01 * s.life) * (1 + 0.02 * this.discN) * (1 + 0.1 * this.ml('hit')) * Math.pow(1.4, this.ml('mult')) * (1 + 0.3 * this.ul('hit'));
   }
-  coinVal(c) { return P.valS * VK[this.s.m] * Math.pow(3, c.t - this.bt) * this.sc * this.cashMul * c.mu * (c.gold ? 3 : 1) * (this.frenzy > 0 ? 3 : 1); }
+  coinVal(c) { return P.valS * VK[this.s.m] * Math.pow(3, c.t - this.bt) * this.sc * this.cashMul * c.mu * (c.gold ? 3 : 1) * (this.frenzy > 0 ? 3 : 1) * (this.resT > 0 ? this.resMul : 1); }
   get zoneMul() { return 1 + 0.4 * this.ul('zone'); }
   get magMul() { return 1 + 0.6 * this.ul('magnet'); }
   get cap() { return Math.min(60, 10 + this.ul('cap') * 3 + this.ml('cap') * 3); }
@@ -115,7 +155,7 @@ export class Engine {
   onW(t, a, b, c, d, e, f) {
     if (t === 'hit') {
       const co = a, kind = d, spd = e, o = f;
-      const sf = Math.max(0.45, Math.min(2.2, 0.4 + spd / 500));
+      const sf = Math.max(0.45, Math.min(2.5, (0.4 + spd / 500) * (1 + 0.12 * this.ul('impulse'))));
       let v;
       if (kind === 'coin') v = (this.coinVal(co) + this.coinVal(o)) * 0.25 * sf * this.magMul;
       else { v = this.coinVal(co) * sf; if (kind === 'pad') v *= this.padMul; else if (kind === 'bumper' || kind === 'sun') v *= 2 * this.zoneMul; else if (kind === 'spin') v *= this.zoneMul; }
@@ -124,6 +164,7 @@ export class Engine {
       if (now - (co.lh || -9) < 0.7) co.cs = Math.min(5, (co.cs || 0) + 1); else co.cs = 0;
       co.lh = now; if (cb && co.cs) { combo = co.cs; v *= 1 + 0.1 * cb * co.cs; }
       let crit = false; const cl = this.ul('crit'); if (cl && kind !== 'coin' && Math.random() < cl * 0.05) { v *= 5; crit = true; }
+      this.chargeRes(kind === 'pad' ? 1.5 : 0.45);
       this.earn(v, b, c, kind, co, crit, combo);
     } else if (t === 'laser') { const v = this.coinVal(a) * d * this.zoneMul; this.earn(v, b, c, 'laser', a); this.H('laser', b, c, v); }
     else if (t === 'gate') this.H('gate', a, b);
@@ -139,8 +180,9 @@ export class Engine {
     const s = this.s, w = this.w;
     if (this.count >= this.cap && !free) return false;
     if (!free) { const cost = this.coinCost(); if (s.cash < cost) return false; s.cash -= cost; s.bought++; s.buys++; }
-    const c = w.spawn(this.bt, this.mach.spawn.x + (Math.random() - 0.5) * 24, this.mach.spawn.y, (Math.random() - 0.5) * 80, 40);
-    this.rollGold(c); this.noteDisc(this.bt); this.H('addcoin', c); return true;
+    const t = this.ml('mtier') && this.bt < MAXT && Math.random() < 0.12 * this.ml('mtier') ? this.bt + 1 : this.bt;
+    const c = w.spawn(t, this.mach.spawn.x + (Math.random() - 0.5) * 24, this.mach.spawn.y, (Math.random() - 0.5) * 80, 40);
+    this.rollGold(c); this.noteDisc(t); this.syncEra(true); this.H('addcoin', c); return true;
   }
   rollGold(c) { if (c && !c.gold && Math.random() < 0.07 * this.ul('golden')) { c.gold = true; this.H('golden', c); } }
   chainTry(c) {
@@ -180,7 +222,7 @@ export class Engine {
   }
   buyUp(id) {
     if (this.upState(id) !== 'ok') return false;
-    this.s.cash -= this.upCost(id); this.s.buys++; this.s.up[id] = this.ul(id) + 1; if (id === 'bounce') this.applyBounce(); this.H('buyup', id); return true;
+    this.s.cash -= this.upCost(id); this.s.buys++; this.s.up[id] = this.ul(id) + 1; if (id === 'bounce' || id === 'padv' || id === 'impulse') this.applyBounce(); if (id === 'ring') this.syncRings(); this.H('buyup', id); return true;
   }
   metaCostOf(id) { const n = META.find((x) => x.id === id); return metaCost(n, this.ml(id)); }
   metaCan(id) {
@@ -189,7 +231,7 @@ export class Engine {
     if (id === 'skip' && this.s.best < l + 1) return 'best';
     return this.s.cores >= metaCost(n, l) ? 'ok' : 'cost';
   }
-  buyMeta(id) { if (this.metaCan(id) !== 'ok') return false; this.s.cores -= this.metaCostOf(id); this.s.meta[id] = this.ml(id) + 1; this.H('buymeta', id); return true; }
+  buyMeta(id) { if (this.metaCan(id) !== 'ok') return false; this.s.cores -= this.metaCostOf(id); this.s.meta[id] = this.ml(id) + 1; if (id === 'mring') this.syncRings(); if (id === 'bounce') this.applyBounce(); this.H('buymeta', id); return true; }
 
   coresGain() {
     const s = this.s; let g = 0;
@@ -222,6 +264,27 @@ export class Engine {
     const s = this.s, w = this.w;
     w.step(dt); s.playT += dt;
     if (this.frenzy > 0) { this.frenzy -= dt; if (this.frenzy <= 0) this.H('frenzyend'); }
+    if (this.resT > 0) { this.resT -= dt; if (this.resT <= 0) { this.resT = 0; this.w.resOn = false; this.H('resend'); } }
+    if (this.ringComboT > 0) { this.ringComboT -= dt; if (this.ringComboT <= 0) this.ringCombo = 0; }
+    // dynamické orbitální prstence
+    for (const rg of this.rings) {
+      rg.flash = Math.max(0, rg.flash - dt * 3);
+      const t = s.playT * rg.sp + rg.ph;
+      rg.x = rg.cx + Math.sin(t) * rg.ax;
+      rg.y = rg.cy + Math.sin(t * 0.7) * rg.ay;
+      const rr = rg.r + 4 * this.ul('ring');
+      for (const c of w.coins) {
+        if (c.mg || c.rcd > 0) continue;
+        if (Math.hypot(c.x - rg.x, c.y - rg.y) < rr + c.r * 0.4) {
+          c.rcd = 0.65; c.rt = 1.8; rg.flash = 1;
+          this.ringComboT = 2.4; this.ringCombo = Math.min(12, this.ringCombo + 1);
+          const v = this.coinVal(c) * this.ringMul * this.zoneMul * (1 + 0.08 * (this.ringCombo - 1));
+          this.chargeRes(6);
+          this.earn(v, rg.x, rg.y, 'ring', c, false, this.ringCombo);
+          this.H('ringpass', c, rg, v, this.ringCombo);
+        }
+      }
+    }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     for (let i = this.merges.length - 1; i >= 0; i--) {
       const q = this.merges[i]; q.k += dt / 0.32; const k = Math.min(1, q.k), e = k * k * (3 - 2 * k);
@@ -231,7 +294,22 @@ export class Engine {
         w.remove(q.a); w.remove(q.b); this.merges.splice(i, 1);
         const nt = q.t + 1, c = w.spawn(nt, mx, my, (Math.random() - 0.5) * 120, -260);
         if (q.a.gold || q.b.gold) c.gold = true; else this.rollGold(c);
-        const isNew = !s.disc[nt]; this.noteDisc(nt);
+        const isNew = !s.disc[nt]; this.noteDisc(nt); this.syncEra(true);
+        if (q.manual) {
+          this.chargeRes(14);
+          if (this.resT > 0) {
+            const rb = this.coinVal(c) * (3 + this.ul('res'));
+            this.earn(rb, c.x, c.y, 'res', c, false, 0);
+            this.H('resmerge', c, rb);
+          }
+          const sl = this.ul('spark');
+          if (sl > 0) {
+            const sb = this.coinVal(c) * (1.2 + 0.8 * sl);
+            this.chargeRes(4 + sl * 2);
+            this.earn(sb, c.x, c.y, 'spark', c, false, 0);
+            this.H('spark', c, sb, 3 + sl * 2);
+          }
+        }
         this.H('merge', c, nt, q.manual ? this.combo : 0, isNew, q.manual || q.chain);
         this.chainTry(c);
       }
@@ -252,15 +330,15 @@ export function loadState(raw) {
   if (raw) {
     try {
       const o = JSON.parse(raw);
-      if (o && o.v >= 2 && o.v <= 5) {
+      if (o && o.v >= 2 && o.v <= 6) {
         Object.assign(s, o, { set: Object.assign(s.set, o.set), st: Object.assign(s.st, o.st) });
         if (o.v < 5) { // v4 → v5: odebraná vylepšení vrátit jako peníze / jádra
           let cash = 0, cores = 0; const sc = machScale(s.m || 0) * P.upS * (1 + (s.prest || 0));
           for (const id in REMOVED_UPS) { const l = (s.up && s.up[id]) || 0, [bs, g] = REMOVED_UPS[id]; for (let i = 0; i < l; i++) cash += Math.ceil(bs * sc * Math.pow(g, i)); if (s.up) delete s.up[id]; }
           for (const id in REMOVED_META) { const l = (s.meta && s.meta[id]) || 0, [bs, g] = REMOVED_META[id]; for (let i = 0; i < l; i++) cores += Math.ceil(bs * Math.pow(g, i)); if (s.meta) delete s.meta[id]; }
           for (const u of UPS) if (s.up[u.id] > u.max) s.up[u.id] = u.max;
-          s.cash += cash; s.cores += cores; s.v = 5; s._refund = { cash, cores };
-        }
+          s.cash += cash; s.cores += cores; s.v = 6; s._refund = { cash, cores };
+        } else if (o.v === 5) { s.v = 6; }
       }
       else if (o && o.v === 1) {
         // v1 → v2: nová ekonomika, postup ve strojích se resetuje; sbírka, nastavení a statistiky zůstávají, jádra se vrací

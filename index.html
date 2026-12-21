@@ -14,18 +14,25 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/sg-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
   <header id="hud">
-    <div id="cashbox"><div id="cash">$0</div><div id="rate">+0/s</div></div>
-    <button id="gring" aria-label="Cíl a cesta">
+    <div id="cashbox"><div id="cash">$0</div><div id="rate">+0/s</div><div id="era"></div></div>
+    <div id="hudr">
+      <button id="bres" aria-label="Rezonance">
+        <svg viewBox="0 0 52 52"><circle class="tr" cx="26" cy="26" r="22"/><circle id="rprog" class="pr" cx="26" cy="26" r="22" pathLength="100"/></svg>
+        <span id="rglyph"></span>
+        <b id="restxt">0 %</b>
+      </button>
+      <button id="gring" aria-label="Cíl a cesta">
       <svg viewBox="0 0 72 72"><circle class="tr" cx="36" cy="36" r="30"/><circle id="gprog" class="pr" cx="36" cy="36" r="30" pathLength="100"/><g id="gticks"></g></svg>
       <span id="mglyph"></span>
       <b id="goaltxt"></b>
-    </button>
+      </button>
+    </div>
   </header>
   <div id="banner"></div>
   <div id="coach" class="off"><div id="spot"></div><div id="bubble"></div></div>
@@ -42,6 +49,6 @@
   <section id="stage" class="off"><div class="st-in" id="st-in"></div></section>
   <div id="toast"></div>
 </div>
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

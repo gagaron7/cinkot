@@ -7,7 +7,7 @@ const VMAX = 1150;
 export class World {
   constructor(m) {
     this.m = m; this.coins = []; this.pads = []; this.t = 0; this.nid = 1;
-    this.e = 0.88; this.on = () => {};
+    this.e = 0.88; this.padBoost = 1; this.resOn = false; this.on = () => {};
     this.segs = m.segs || []; this.posts = m.posts || [];
     this.spin = (m.spinners || []).map((s) => ({ ...s, ang: s.phase || 0, x1: 0, y1: 0, x2: 0, y2: 0 }));
     this.fans = m.fans || []; this.gates = m.gates || []; this.rgates = m.rgates || [];
@@ -32,7 +32,7 @@ export class World {
     }
   }
   spawn(tier, x, y, vx = 0, vy = 0) {
-    const c = { id: this.nid++, t: tier, r: tierR(tier), x, y, vx, vy, hcd: 0, mu: 1, mt: 0, mg: false, ig: 0, pcd: 0, lcd: [0, 0, 0, 0], still: 0, tr: null, tn: 0, born: this.t };
+    const c = { id: this.nid++, t: tier, r: tierR(tier), x, y, vx, vy, hcd: 0, mu: 1, mt: 0, mg: false, ig: 0, pcd: 0, lcd: [0, 0, 0, 0], still: 0, tr: null, tn: 0, rcd: 0, rt: 0, born: this.t };
     this.coins.push(c); return c;
   }
   remove(c) { const i = this.coins.indexOf(c); if (i >= 0) this.coins.splice(i, 1); }
@@ -56,8 +56,10 @@ export class World {
     for (let i = 0; i < n; i++) {
       const c = coins[i]; if (c.mg) continue;
       let ax = 0, ay = 0;
-      if (this.radial) { const A = this.gc.a || 0, py = c.y < this.gc.cy - A ? this.gc.cy - A : c.y > this.gc.cy + A ? this.gc.cy + A : c.y; const dx = this.gc.cx - c.x, dy = py - c.y, d = Math.hypot(dx, dy) || 1; ax = dx / d * this.g; ay = dy / d * this.g; }
-      else ay = this.g * this.gs;
+      const gf = this.resOn ? 0.72 : 1;
+      if (this.radial) { const A = this.gc.a || 0, py = c.y < this.gc.cy - A ? this.gc.cy - A : c.y > this.gc.cy + A ? this.gc.cy + A : c.y; const dx = this.gc.cx - c.x, dy = py - c.y, d = Math.hypot(dx, dy) || 1; ax = dx / d * this.g * gf; ay = dy / d * this.g * gf; }
+      else ay = this.g * this.gs * gf;
+      if (this.resOn) { const cx = this.view.x + this.view.w / 2, cy = this.view.y + this.view.h * 0.5, dx = cx - c.x, dy = cy - c.y, d = Math.hypot(dx, dy) || 1; ax += (-dy / d * 190 + dx / d * 55); ay += (dx / d * 190 + dy / d * 55); }
       for (const f of this.fans) if (c.x > f.x && c.x < f.x + f.w && c.y > f.y && c.y < f.y + f.h) { ax += f.ax; ay += f.ay; c.vx *= 1 - 0.9 * dt; }
       for (let k = 0; k < this.magnets.length; k++) if (this.magOn[k]) {
         const M = this.magnets[k], dx = M.x - c.x, dy = M.y - c.y, d = Math.hypot(dx, dy);
@@ -73,6 +75,8 @@ export class World {
       c.px = c.x; c.py = c.y;
       c.x += c.vx * dt; c.y += c.vy * dt;
       if (c.hcd > 0) c.hcd -= dt;
+      if (c.rcd > 0) c.rcd -= dt;
+      if (c.rt > 0) c.rt -= dt;
       if (c.pcd > 0) c.pcd -= dt;
       for (let k = 0; k < 4; k++) if (c.lcd[k] > 0) c.lcd[k] -= dt;
       if (c.mt > 0) { c.mt -= dt; if (c.mt <= 0) c.mu = 1; }
@@ -122,7 +126,7 @@ export class World {
     const vn = (c.vx - sx) * nx + (c.vy - sy) * ny;
     if (vn < 0) {
       const imp = -vn; let out = imp * e;
-      if (kind === 'pad') out = Math.max(imp * 1.12, 520);
+      if (kind === 'pad') out = Math.max(imp * (1.12 + (this.padBoost - 1) * 0.35), 520 * this.padBoost);
       else if (e > 1) out = Math.max(out, this.minB * 1.25);
       else if (kind === 'spin') out = Math.max(imp * 0.95, 220);
       else if (imp > 22 && out < this.minB) out = this.minB;

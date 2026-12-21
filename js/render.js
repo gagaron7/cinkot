@@ -1,5 +1,5 @@
 // Cinkot – vykreslování (canvas 2D), částice, vyskakovací čísla
-import { TIERS, tierR, fmt, MACHINES } from './data.js';
+import { TIERS, tierR, fmt, MACHINES, ERAS } from './data.js';
 
 const TAU = Math.PI * 2;
 const rnd = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -153,6 +153,19 @@ export class Renderer {
     let sx = 0, sy = 0; if (this.shake > 0.1) { sx = (Math.random() - 0.5) * this.shake; sy = (Math.random() - 0.5) * this.shake; this.shake *= Math.pow(0.0008, dt); } else this.shake = 0;
     g.setTransform(this.sc * dpr, 0, 0, this.sc * dpr, (this.ox + sx) * dpr, (this.oy + sy) * dpr);
     const t = this.t, acc = m.accent;
+    // atmosféra éry orbity + aura Rezonance
+    const era = ERAS[eng.s.era || 0];
+    if (era && eng.s.era > 0) {
+      const v = m.view, eg = g.createRadialGradient(v.x + v.w / 2, v.y + v.h * 0.45, 20, v.x + v.w / 2, v.y + v.h * 0.45, v.w * 0.72);
+      eg.addColorStop(0, era.glow); eg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = eg; g.fillRect(v.x - 40, v.y - 40, v.w + 80, v.h + 80);
+    }
+    if (eng.resT > 0) {
+      const v = m.view, p = Math.min(1, eng.resT * 0.8);
+      const rg = g.createRadialGradient(v.x + v.w / 2, v.y + v.h * 0.5, 10, v.x + v.w / 2, v.y + v.h * 0.5, v.w * 0.75);
+      rg.addColorStop(0, `rgba(108,240,180,${0.14 * p})`); rg.addColorStop(0.55, `rgba(255,139,232,${0.1 * p})`); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg; g.fillRect(v.x - 40, v.y - 40, v.w + 80, v.h + 80);
+    }
     // zóny
     for (const f of w.fans) { g.fillStyle = 'rgba(120,255,220,.09)'; g.fillRect(f.x, f.y, f.w, f.h); g.strokeStyle = 'rgba(120,255,220,.45)'; g.lineWidth = 2; for (let y = f.y + f.h - ((t * 90) % 40); y > f.y; y -= 40) { g.beginPath(); g.moveTo(f.x + 8, y); g.lineTo(f.x + f.w / 2, y - 12); g.lineTo(f.x + f.w - 8, y); g.stroke(); } }
     for (const q of w.gates) { const gr = g.createLinearGradient(0, q.y, 0, q.y + q.h); gr.addColorStop(0, 'rgba(255,214,80,0)'); gr.addColorStop(0.5, 'rgba(255,214,80,.55)'); gr.addColorStop(1, 'rgba(255,214,80,0)'); g.fillStyle = gr; g.fillRect(q.x, q.y - 4, q.w, q.h + 8); g.fillStyle = '#ffe27a'; g.font = '900 13px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×' + q.m, q.x + q.w - 18, q.y + q.h / 2); g.fillText('×' + q.m, q.x + 18, q.y + q.h / 2); }
@@ -167,10 +180,33 @@ export class Renderer {
       for (let j = 0; j < 4; j++) { g.strokeStyle = `hsla(${280 + j * 20},90%,65%,${0.5 - j * 0.1})`; g.lineWidth = 5 - j; g.beginPath(); g.ellipse(H.x, H.y, 38 + j * 12, 14 + j * 4, t * (0.6 - j * 0.1), t, t + 4.4); g.stroke(); }
       g.fillStyle = '#000'; g.shadowColor = '#c46bff'; g.shadowBlur = 18; g.beginPath(); g.arc(H.x, H.y, H.r, 0, TAU); g.fill(); g.shadowBlur = 0;
     }
+    // dynamické orbitální prstence (v6)
+    for (const rg of (eng.rings || [])) {
+      const rr = rg.r + 4 * eng.ul('ring'), fl = rg.flash || 0;
+      const col = eng.resT > 0 ? '#ff8be8' : '#6cf0b4';
+      g.save();
+      g.strokeStyle = col; g.globalAlpha = 0.25 + fl * 0.55; g.lineWidth = 6 + fl * 5;
+      g.beginPath(); g.arc(rg.x, rg.y, rr + 2, 0, TAU); g.stroke();
+      g.globalAlpha = 0.9; g.lineWidth = 2.4 + fl * 1.5; g.shadowColor = col; g.shadowBlur = 10 + fl * 14;
+      g.beginPath(); g.arc(rg.x, rg.y, rr, t * 1.8, t * 1.8 + TAU * 0.72); g.stroke();
+      g.beginPath(); g.arc(rg.x, rg.y, rr - 4, -t * 1.4, -t * 1.4 + TAU * 0.55); g.stroke();
+      g.shadowBlur = 0; g.fillStyle = '#fff'; g.globalAlpha = 0.85; g.font = '700 11px "Space Grotesk", system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('×' + eng.ringMul.toFixed(1).replace('.0', ''), rg.x, rg.y);
+      g.restore();
+    }
     // statika
     g.lineCap = 'round'; g.lineJoin = 'round';
     g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 8; g.beginPath(); for (const s of w.segs) { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); } g.stroke();
-    g.strokeStyle = shade(acc, -0.1); g.lineWidth = 4.5; g.beginPath(); for (const s of w.segs) { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); } g.stroke();
+    g.strokeStyle = eng.resT > 0 ? '#6cf0b4' : shade(acc, -0.1); g.lineWidth = eng.resT > 0 ? 5.2 : 4.5;
+    if (eng.resT > 0) { g.shadowColor = '#6cf0b4'; g.shadowBlur = 14; }
+    g.beginPath(); for (const s of w.segs) { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); } g.stroke(); g.shadowBlur = 0;
+    // obvodový ukazatel nabití Rezonance po stěnách šachty
+    const rc = (eng.s.resCharge || 0) / 100;
+    if (rc > 0.01 && eng.resT <= 0 && w.segs.length) {
+      const kSeg = Math.max(1, Math.round(w.segs.length * rc));
+      g.strokeStyle = rc >= 1 ? '#ff8be8' : 'rgba(108,240,180,.65)'; g.lineWidth = rc >= 1 ? 3.5 : 2.2;
+      g.beginPath(); for (let i = 0; i < kSeg; i++) { const s = w.segs[i]; g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); } g.stroke();
+    }
     g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.4; g.beginPath(); for (const s of w.segs) { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); } g.stroke();
     for (const p of w.posts) {
       const k = p.kind; const gr = p.a ? g.createLinearGradient(p.x - p.r, p.y, p.x + p.r, p.y) : g.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, 1, p.x, p.y, p.r);
@@ -184,15 +220,21 @@ export class Renderer {
     for (const p of w.pads) { p.flash = Math.max(0, p.flash - dt * 4); g.lineWidth = 9 + p.flash * 3; g.strokeStyle = 'rgba(30,110,255,.35)'; g.shadowColor = '#3fa0ff'; g.shadowBlur = 6 + p.flash * 18; g.beginPath(); g.moveTo(p.x1, p.y1); g.lineTo(p.x2, p.y2); g.stroke(); g.shadowBlur = 0; g.lineWidth = 6.5; g.strokeStyle = p.flash > 0.3 ? '#bfe0ff' : '#2f86ff'; g.beginPath(); g.moveTo(p.x1, p.y1); g.lineTo(p.x2, p.y2); g.stroke(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.moveTo(p.x1, p.y1 - 1.5); g.lineTo(p.x2, p.y2 - 1.5); g.stroke(); }
     // spawner
     g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(m.spawn.x, m.spawn.y - 10, 5, 0, TAU); g.fill();
-    // stopy
+    // fyzikální stopy rychlých mincí + prstencové a rezonanční jiskrové stopy (v6)
     let nTr = 0;
     for (const c of w.coins) {
-      if (c.t < 4 || c.mg) continue;
+      if (c.mg) continue;
+      const spd = Math.hypot(c.vx, c.vy);
+      const hot = c.rt > 0 || eng.resT > 0 || c.t >= 4 || spd > 340;
+      if (!hot) { if (c.tr && c.tr.length) c.tr.length = 0; continue; }
       if (!c.tr) c.tr = [];
-      c.tr.push(c.x, c.y); if (c.tr.length > 14) c.tr.splice(0, 2);
-      if (nTr > 36 || c.tr.length < 6) continue; nTr++;
-      const col = TIERS[c.t].c2; g.strokeStyle = col; g.lineCap = 'round';
-      for (let i = 2; i < c.tr.length; i += 2) { g.globalAlpha = i / c.tr.length * 0.5; g.lineWidth = c.r * 1.5 * i / c.tr.length; g.beginPath(); g.moveTo(c.tr[i - 2], c.tr[i - 1]); g.lineTo(c.tr[i], c.tr[i + 1]); g.stroke(); }
+      c.tr.push(c.x, c.y); const maxL = (c.rt > 0 || eng.resT > 0) ? 18 : 12;
+      if (c.tr.length > maxL) c.tr.splice(0, c.tr.length - maxL);
+      if (nTr > 40 || c.tr.length < 6) continue; nTr++;
+      const col = c.rt > 0 ? '#6cf0b4' : eng.resT > 0 ? '#ff8be8' : TIERS[c.t].c2;
+      const baseA = c.rt > 0 ? 0.65 : eng.resT > 0 ? 0.55 : c.t >= 4 ? 0.45 : 0.28;
+      g.strokeStyle = col; g.lineCap = 'round';
+      for (let i = 2; i < c.tr.length; i += 2) { g.globalAlpha = (i / c.tr.length) * baseA; g.lineWidth = c.r * (c.rt > 0 ? 1.45 : 1.15) * i / c.tr.length; g.beginPath(); g.moveTo(c.tr[i - 2], c.tr[i - 1]); g.lineTo(c.tr[i], c.tr[i + 1]); g.stroke(); }
       g.globalAlpha = 1;
     }
     // slučování – záblesk mezi mincemi

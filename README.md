@@ -6,6 +6,12 @@ Idle hra pro mobil (HTML5 PWA, bez buildu). Mince se odrážejí v šachtě, ka�
 - Postup se ukládá do localStorage, hra funguje offline (service worker `cinkot-vN`).
 - Lehká vlastní fyzika (`js/physics.js`), ekonomika bez DOM (`js/engine.js`), takže ji jde simulovat v Node.
 
+## v6.0 (prosinec 2026)
+- Dynamické orbitální prstence na ploše: průlet mincí násobí hodnotu, rozsvítí jiskrovou stopu a hraje stoupající pentatonický tón.
+- Hráčem aktivovaná Rezonance: nabíjí se odrazy, prstenci a ručním sloučením (obvodový ukazatel + orbitální tlačítko); po klepnutí spustí 6s gravitační vír s bonusem za každé ruční sloučení.
+- Rozšířený 3-větvový hex strom na 15 vylepšení (Prstence násobičů, Rezonance, Řetězové jiskry, Odrazový impuls) + 12 meta uzlů (Věčná rezonance, Prstencová aura, Vyšší start mince).
+- Éry orbity (Éra kovu → krystalů → kosmu → singularity) s proměnou atmosféry, fyzikální stopy rychlých mincí a micro-screen shake.
+
 ## v5 (prosinec 2026)
 - Start tlačítko, scéna stojí do startu; bez offline výdělku, bez auto-slučování a auto-mincí (v4 save se refunduje).
 - Strom se 3 větvemi: Příjmy · Odrazy · Mince. Odrazivost 15 % → 90 %.

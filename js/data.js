@@ -190,18 +190,30 @@ export const goalOf = (m, stage = 0) => GOALS[m] * machScale(m) * Math.pow(4, st
 // 3 větve: col 0 = Příjmy, col 1 = Odrazy a podložky, col 2 = Schopnosti mincí
 export const BRANCHES = [{ id: 'inc', name: 'Příjmy', ico: 'hit' }, { id: 'pad', name: 'Odrazy', ico: 'padup' }, { id: 'coin', name: 'Mince', ico: 'gcoin' }];
 export const bounceE = (l) => 0.15 + 0.075 * l; // 15 % → 90 %
+export const ERAS = [
+  { name: 'Éra kovu', minT: 0, col: '#7fb2ff', glow: 'rgba(127,178,255,0)' },
+  { name: 'Éra krystalů', minT: 4, col: '#58f0b8', glow: 'rgba(56,232,176,0.14)' },
+  { name: 'Éra kosmu', minT: 8, col: '#b892ff', glow: 'rgba(154,108,255,0.18)' },
+  { name: 'Éra singularity', minT: 12, col: '#ff8be8', glow: 'rgba(255,110,220,0.22)' },
+];
+export const eraOf = (topT) => { let e = 0; for (let i = 0; i < ERAS.length; i++) if (topT >= ERAS[i].minT) e = i; return e; };
+
 export const UPS = [
   { id: 'hit', name: 'Síla nárazu', col: 0, row: 0, unlock: 0, max: 10, base: 90, g: 2.5, v: (l) => '×' + (1 + 0.3 * l).toFixed(1), d: 'Každý náraz vydělá víc.' },
-  { id: 'crit', name: 'Kritický zásah', col: 0, row: 1, req: 'hit', unlock: 1, max: 8, base: 260, g: 2.6, v: (l) => (l * 5) + ' %', d: 'Šance, že náraz zaplatí ×5.' },
-  { id: 'combo', name: 'Kombo', col: 0, row: 2, req: 'crit', unlock: 2, max: 5, base: 700, g: 2.8, v: (l) => 'max ×' + (1 + 0.5 * l).toFixed(1), d: 'Mince, která naráží rychle za sebou, platí čím dál víc (až 5 nárazů v řadě).' },
-  { id: 'gold', name: 'Zlatý žeton', col: 0, row: 3, req: 'combo', unlock: 3, max: 5, base: 1200, g: 2.8, v: (l) => Math.round(70 * Math.pow(0.8, l)) + ' s', d: 'Zlatý žeton (horečka ×3) přilétá častěji.' },
+  { id: 'crit', name: 'Kritický zásah', col: 0, row: 1, req: 'hit', unlock: 0, max: 8, base: 240, g: 2.6, v: (l) => (l * 5) + ' %', d: 'Šance, že náraz zaplatí ×5.' },
+  { id: 'combo', name: 'Kombo', col: 0, row: 2, req: 'crit', unlock: 1, max: 5, base: 650, g: 2.8, v: (l) => 'max ×' + (1 + 0.5 * l).toFixed(1), d: 'Mince, která naráží rychle za sebou, platí čím dál víc (až 5 nárazů v řadě).' },
+  { id: 'res', name: 'Rezonance', col: 0, row: 3, req: 'combo', unlock: 1, max: 5, base: 900, g: 2.7, v: (l) => (6 + l * 1.5).toFixed(0) + 's · ×' + (2 + 0.3 * l).toFixed(1), d: 'Delší a silnější Rezonance s větším bonusem za ruční sloučení.' },
+  { id: 'gold', name: 'Zlatý žeton', col: 0, row: 4, req: 'res', unlock: 2, max: 5, base: 1400, g: 2.8, v: (l) => Math.round(70 * Math.pow(0.8, l)) + ' s', d: 'Zlatý žeton (horečka ×3) přilétá častěji.' },
   { id: 'bounce', name: 'Odrazivost', col: 1, row: 0, unlock: 0, max: 10, base: 45, g: 2.05, v: (l) => Math.round(bounceE(l) * 100) + ' %', d: 'Na začátku mince skoro neskáčou. Čím víc skáčou, tím víc nárazů a peněz.' },
-  { id: 'padv', name: 'Síla podložek', col: 1, row: 1, req: 'bounce', unlock: 1, max: 8, base: 220, g: 2.6, v: (l) => '×' + (2 + 0.6 * l).toFixed(1), d: 'Náraz do podložky platí víc.' },
-  { id: 'zone', name: 'Zesilovač zón', col: 1, row: 2, req: 'padv', unlock: 2, max: 6, base: 600, g: 2.7, v: (l) => '×' + (1 + 0.4 * l).toFixed(1), d: 'Brány, nárazníky, lasery, portály a díra platí víc.' },
+  { id: 'padv', name: 'Síla podložek', col: 1, row: 1, req: 'bounce', unlock: 0, max: 8, base: 210, g: 2.6, v: (l) => '×' + (2 + 0.6 * l).toFixed(1), d: 'Náraz do podložky platí víc a odrazí minci razantněji.' },
+  { id: 'ring', name: 'Prstence násobičů', col: 1, row: 2, req: 'padv', unlock: 0, max: 6, base: 480, g: 2.6, v: (l) => '×' + (2 + 0.5 * l).toFixed(1) + (l >= 2 ? ' (2)' : ''), d: 'Orbitální prstence násobí průlet mincí, spouští jiskrovou stopu a nabíjí Rezonanci.' },
+  { id: 'zone', name: 'Zesilovač zón', col: 1, row: 3, req: 'ring', unlock: 2, max: 6, base: 850, g: 2.7, v: (l) => '×' + (1 + 0.4 * l).toFixed(1), d: 'Brány, nárazníky, lasery, portály, prstence a díra platí víc.' },
+  { id: 'impulse', name: 'Odrazový impuls', col: 1, row: 4, req: 'zone', unlock: 3, max: 5, base: 1300, g: 2.7, v: (l) => '+' + (l * 12) + ' %', d: 'Podložky a nárazníky udělují mincím silnější výstřel a rychlostní bonus.' },
   { id: 'cap', name: 'Kapacita', col: 2, row: 0, unlock: 0, max: 10, base: 140, g: 2.3, v: (l) => String(10 + l * 3), d: 'Víc mincí v šachtě najednou.' },
-  { id: 'golden', name: 'Zlatá mince', col: 2, row: 1, req: 'cap', unlock: 1, max: 6, base: 300, g: 2.6, v: (l) => (l * 7) + ' %', d: 'Šance, že nová mince je zlatá a navždy platí ×3.' },
-  { id: 'chain', name: 'Řetězová reakce', col: 2, row: 2, req: 'golden', unlock: 2, max: 5, base: 650, g: 2.8, v: (l) => (l * 12) + ' %', d: 'Po sloučení se nová mince může zdarma sloučit znovu.' },
-  { id: 'magnet', name: 'Magnet párů', col: 2, row: 3, req: 'chain', unlock: 4, max: 5, base: 1100, g: 2.8, v: (l) => '×' + (1 + 0.6 * l).toFixed(1), d: 'Stejné mince se přitahují a srážky mincí platí víc.' },
+  { id: 'golden', name: 'Zlatá mince', col: 2, row: 1, req: 'cap', unlock: 0, max: 6, base: 280, g: 2.6, v: (l) => (l * 7) + ' %', d: 'Šance, že nová mince je zlatá a navždy platí ×3.' },
+  { id: 'spark', name: 'Řetězové jiskry', col: 2, row: 2, req: 'golden', unlock: 1, max: 5, base: 560, g: 2.7, v: (l) => (3 + l * 2) + ' jisker', d: 'Ruční sloučení vystřelí jiskry, které nabíjí Rezonanci a přidají okamžitý bonus.' },
+  { id: 'chain', name: 'Řetězová reakce', col: 2, row: 3, req: 'spark', unlock: 2, max: 5, base: 880, g: 2.8, v: (l) => (l * 12) + ' %', d: 'Po sloučení se nová mince může zdarma sloučit znovu.' },
+  { id: 'magnet', name: 'Magnet párů', col: 2, row: 4, req: 'chain', unlock: 3, max: 5, base: 1350, g: 2.8, v: (l) => '×' + (1 + 0.6 * l).toFixed(1), d: 'Stejné mince se přitahují a srážky mincí platí víc.' },
 ];
 
 // ---------- strom Přetavení (stejné 3 větve) ----------
@@ -209,12 +221,15 @@ export const META = [
   { id: 'hit', col: 0, row: 0, name: 'Pevnější mince', max: 10, base: 2, g: 1.7, v: (l) => '+' + l * 10 + ' %', d: 'Všechny nárazy platí víc, navždy.' },
   { id: 'mult', col: 0, row: 1, name: 'Kosmický násobič', max: 5, base: 10, g: 2.5, req: 'hit', v: (l) => '×' + Math.pow(1.4, l).toFixed(1), d: 'Násobí všechny příjmy.' },
   { id: 'gold', col: 0, row: 2, name: 'Zlatá horečka', max: 5, base: 4, g: 1.8, req: 'mult', v: (l) => '+' + l * 4 + ' s', d: 'Delší zlatá horečka a častější žetony.' },
+  { id: 'mres', col: 0, row: 3, name: 'Věčná rezonance', max: 5, base: 6, g: 2.0, req: 'gold', v: (l) => '+' + l * 15 + ' %', d: 'Rezonance se nabíjí rychleji a platí víc, navždy.' },
   { id: 'pad', col: 1, row: 0, name: 'Rychlá stavba', max: 5, base: 3, g: 1.8, v: (l) => '−' + l * 10 + ' %', d: 'Levnější podložky.' },
   { id: 'bounce', col: 1, row: 1, name: 'Pružné mince', max: 5, base: 4, g: 1.8, req: 'pad', v: (l) => '+' + l * 4 + ' %', d: 'Vyšší odrazivost už od startu.' },
   { id: 'skip', col: 1, row: 2, name: 'Raketový start', max: 6, base: 6, g: 2.2, req: 'bounce', v: (l) => 'stroj ' + (l + 1), d: 'Nový běh začne v pozdějším stroji (musíš do něj už jednou dojít).' },
+  { id: 'mring', col: 1, row: 3, name: 'Prstencová aura', max: 2, base: 8, g: 2.4, req: 'skip', v: (l) => '+' + l, d: 'Extra orbitální prstenec na ploše už od startu.' },
   { id: 'start', col: 2, row: 0, name: 'Štědrý start', max: 5, base: 3, g: 1.7, v: (l) => '+' + l, d: 'Mince zdarma na startu každého stroje.' },
   { id: 'cap', col: 2, row: 1, name: 'Větší stroj', max: 6, base: 3, g: 1.7, req: 'start', v: (l) => '+' + l * 3, d: 'Větší kapacita mincí v každém stroji.' },
   { id: 'coin', col: 2, row: 2, name: 'Levné mince', max: 5, base: 3, g: 1.8, req: 'cap', v: (l) => '−' + l * 8 + ' %', d: 'Levnější mince i slučování.' },
+  { id: 'mtier', col: 2, row: 3, name: 'Vyšší start mince', max: 5, base: 7, g: 2.1, req: 'coin', v: (l) => (l * 12) + ' %', d: 'Šance, že nová mince rovnou přeskočí na vyšší úroveň.' },
 ];
 // odebraná vylepšení (refund při migraci na v5)
 export const REMOVED_UPS = { amerge: [600, 3], aspawn: [900, 3], mdisc: [900, 3] };

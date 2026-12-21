@@ -280,3 +280,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 .bh text{fill:var(--bc);font-family:'Space Grotesk',system-ui;font-size:15px;font-weight:700;text-anchor:middle;letter-spacing:.02em}
 .side .eta{position:absolute;bottom:-15px;left:-10px;right:-10px;text-align:center;font-style:normal;font-size:10.5px;font-weight:600;color:var(--t2);pointer-events:none}
 .ri .rl{position:absolute;top:60px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:600;color:var(--t1);white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+
+/* v6: Rezonance orb, Éra orbity */
+#hudr{display:flex;align-items:flex-start;gap:10px}
+#era{margin-top:4px;font-size:11px;font-weight:600;color:var(--t2);display:inline-flex;align-items:center;gap:5px;letter-spacing:.01em}
+#era i{width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc);display:inline-block}
+#bres{position:relative;width:52px;height:52px;margin-top:6px;border-radius:50%;background:rgba(10,11,24,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .3s var(--spring),box-shadow .3s}
+#bres>svg{position:absolute;inset:0;overflow:visible;transform:rotate(-90deg)}
+#bres .tr{fill:none;stroke:rgba(255,255,255,.1);stroke-width:3}
+#bres .pr{fill:none;stroke:var(--mint);stroke-width:3.2;stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .2s;filter:drop-shadow(0 0 5px var(--mint))}
+#rglyph{position:absolute;inset:0;display:grid;place-items:center;color:var(--t2);transition:color .2s}
+#rglyph .ic{width:22px;height:22px}
+#restxt{position:absolute;top:56px;left:-14px;right:-14px;text-align:center;font-size:10.5px;font-weight:700;color:var(--t2);white-space:nowrap;font-variant-numeric:tabular-nums}
+#bres.ready{background:linear-gradient(145deg,var(--mint),#ff8be8);box-shadow:0 0 24px -2px rgba(108,240,180,.75);animation:breathe 1.3s ease-in-out infinite}
+#bres.ready #rglyph{color:var(--ink)}
+#bres.ready .pr{stroke:#fff}
+#bres.ready #restxt{color:var(--mint)}
+#bres.active{background:linear-gradient(145deg,#ff8be8,var(--acc));box-shadow:0 0 26px -2px rgba(255,139,232,.8)}
+#bres.active #rglyph{color:var(--ink)}
+#bres.active #restxt{color:#ff8be8}

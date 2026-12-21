@@ -47,6 +47,11 @@ const P = {
   gcoin: '<circle cx="12" cy="12" r="8.5" class="d"/><path d="M12 7.5l1.3 2.8 3 .4-2.2 2.1.6 3L12 14.3l-2.7 1.5.6-3-2.2-2.1 3-.4z"/>',
   chain: '<rect x="2.5" y="8.5" width="11" height="7" rx="3.5"/><rect x="10.5" y="8.5" width="11" height="7" rx="3.5" class="d"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z" class="d"/>',
+  res: '<circle cx="12" cy="12" r="3.2" class="d"/><circle cx="12" cy="12" r="6.8" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="9.8" stroke-dasharray="2 4"/>',
+  ring: '<ellipse cx="12" cy="12" rx="9" ry="5" transform="rotate(-24 12 12)" class="d"/><circle cx="12" cy="12" r="2.2" class="f"/>',
+  impulse: '<path d="M12 19V5M7 10l5-5 5 5"/><path d="M6 19h12" stroke-dasharray="2.5 2.5"/>',
+  spark2: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.8 2.8M15.2 15.2L18 18M18 6l-2.8 2.8M8.8 15.2L6 18"/><circle cx="12" cy="12" r="2.6" class="d"/>',
+  mtier: '<circle cx="12" cy="14" r="6.5" class="d"/><path d="M12 16v-6M9.2 12.5L12 9.7l2.8 2.8"/><path d="M8 4.5h8"/>',
   // stroje
   m0: '<path d="M3.5 20V9.5L12 4l8.5 5.5V20" class="d"/><path d="M7 20v-7.5h10V20M7 15.2h10M7 17.8h10"/>',
   m1: '<path d="M14.5 4a4.6 4.6 0 0 0-4.3 6.2L4 16.4 7.6 20l6.2-6.2A4.6 4.6 0 0 0 20 9.5l-2.8 2.8-3-1-1-3L16 5.5A4.6 4.6 0 0 0 14.5 4z" class="d"/>',
@@ -60,8 +65,8 @@ const P = {
   m9: '<path d="M12 12c-2-3-3.5-4.5-6-4.5a4.5 4.5 0 0 0 0 9c2.5 0 4-1.5 6-4.5s3.5-4.5 6-4.5a4.5 4.5 0 0 1 0 9c-2.5 0-4-1.5-6-4.5z" class="d"/>',
 };
 // mapování vylepšení/meta → ikona
-export const UPI = { hit: 'hit', crit: 'bolt', combo: 'combo', gold: 'spark', bounce: 'ball', padv: 'padup', zone: 'zone', cap: 'cube', golden: 'gcoin', chain: 'chain', magnet: 'magnet' };
-export const MTI = { hit: 'weight', start: 'stack', gold: 'spark', mult: 'mult', skip: 'rocket', pad: 'hammer', coin: 'tag', cap: 'expand', bounce: 'spring' };
+export const UPI = { hit: 'hit', crit: 'bolt', combo: 'combo', res: 'res', gold: 'spark', bounce: 'ball', padv: 'padup', ring: 'ring', zone: 'zone', impulse: 'impulse', cap: 'cube', golden: 'gcoin', spark: 'spark2', chain: 'chain', magnet: 'magnet' };
+export const MTI = { hit: 'weight', mult: 'mult', gold: 'spark', mres: 'res', pad: 'hammer', bounce: 'spring', skip: 'rocket', mring: 'ring', start: 'stack', cap: 'expand', coin: 'tag', mtier: 'mtier' };
 export function sprite() {
   let s = '<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>';
   for (const k in P) s += `<symbol id="i-${k}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[k].replace(/class="d"/g, 'fill="currentColor" fill-opacity=".2"').replace(/class="f"/g, 'fill="currentColor" stroke="none"')}</g></symbol>`;
