@@ -270,7 +270,7 @@ function sheetBuild() {
       <button class="tile" data-s="full">${ic('full')}<b>Fullscreen</b></button>
       <button class="tile" data-s="hint">${ic('next')}<b>Home screen</b></button>
       <button class="tile warn" data-s="reset"><i class="fill"></i>${ic('trash')}<b>Hold = reset</b></button>
-    </div><div class="rstats"><div class="rs">${ic('merge')}<b>${state.st.merges || 0}</b><i>Merges</i></div><div class="rs">${ic('combo')}<b>${state.st.bestCombo || 0}×</b><i>Best Combo</i></div><div class="rs">${ic('ring')}<b>${state.st.rings || 0}</b><i>Rings</i></div><div class="rs">${ic('gcoin')}<b>${state.chalDone || 0}</b><i>Challenges</i></div></div><div class="ver">Cinkot 6.3 · works offline · saved in your browser</div>`;
+    </div><div class="rstats"><div class="rs">${ic('merge')}<b>${state.st.merges || 0}</b><i>Merges</i></div><div class="rs">${ic('combo')}<b>${state.st.bestCombo || 0}×</b><i>Best Combo</i></div><div class="rs">${ic('ring')}<b>${state.st.rings || 0}</b><i>Rings</i></div><div class="rs">${ic('gcoin')}<b>${state.chalDone || 0}</b><i>Challenges</i></div></div><div class="ver">Cinkot 6.4 · works offline · saved in your browser</div>`;
   }
   sheetTitle();
 }
@@ -486,7 +486,7 @@ function tutorial(dt) {
   }
   if (s.tut === 2) {
     if (s.padsN >= 1) { s.tut = 3; tutT = 0; }
-    else if (state.cash >= eng.padCost()) return showCoach('Pad · more bounces', $('#bpad'), 'pad');
+    else if (state.cash >= eng.padCost()) return showCoach('Pad · more hits', $('#bpad'), 'pad');
     else { tutT += dt; return showCoach(tutT < 7 ? 'Watch them clink' : null, null, 'tap'); }
   }
   if (s.tut === 3) {
@@ -585,7 +585,7 @@ $('#bres').onclick = () => {
   if (!running) return;
   if (eng.activateResonance()) return;
   if (eng.resT > 0) toast('Resonance on — merge for a bonus!', 'res');
-  else toast('Resonance ' + Math.floor(state.resCharge || 0) + '% · charged by bounces, rings and merges', 'res');
+  else toast('Resonance ' + Math.floor(state.resCharge || 0) + '% · charged by hits, rings and merges', 'res');
 };
 theme(); resize();
 if (state._migrated) {
@@ -596,7 +596,7 @@ if (state._migrated) {
   startGate(`<div class="eq"><div class="q">${ic('coin')}</div><i>→</i><div class="q">${ic('hit')}</div><i>→</i><b>$</b></div><div class="eq"><div class="q">${ic('merge')}</div><b>×3</b><i>·</i><div class="q">${ic('pad')}</div><b>↑</b></div><div class="st-p">Every hit pays. Watch, save, buy smart.</div>${isIOS && !standalone ? `<div class="st-p">Fullscreen: Share → Add to Home Screen</div>` : ''}`);
 } else if (state._refund) {
   const r = state._refund; delete state._refund;
-  startGate(`<div class="st-p">Auto-merge, auto-coins and offline earnings are gone. The tree has 3 branches and bounciness starts from zero.</div>${r.cash || r.cores ? stats([['coin', '+' + money(r.cash)], ['core', '+' + r.cores]]) : ''}`);
+  startGate(`<div class="st-p">Auto-merge, auto-coins and offline earnings are gone. The tree has 3 branches: Income, Flow and Coins.</div>${r.cash || r.cores ? stats([['coin', '+' + money(r.cash)], ['core', '+' + r.cores]]) : ''}`);
 } else startGate();
 requestAnimationFrame(frame);
 window.__cinkot = { eng, R, state, audio, save, openSheet, sheetClose, goNext, closeStage, results, prestigeAsk, startGate, get running() { return running; } };

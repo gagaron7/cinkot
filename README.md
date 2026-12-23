@@ -6,6 +6,10 @@ Idle hra pro mobil (HTML5 PWA, bez buildu). Mince se odrážejí v šachtě, ka�
 - Postup se ukládá do localStorage, hra funguje offline (service worker `cinkot-vN`).
 - Lehká vlastní fyzika (`js/physics.js`), ekonomika bez DOM (`js/engine.js`), takže ji jde simulovat v Node.
 
+## v6.4 (December 2026)
+- Restored original fixed natural restitution (`e = 0.88`, `minB = sqrt(2g·55)`) with all bounce upgrades removed.
+- Replaced the Bounce branch with **Flow** (*Fast Drop*, *Pad Power*, *Ring Boost*, *Zone Amplifier*, *Combo Window*) and *Swift Gravity* in Smelt; legacy bounce saves migrate cleanly with refund.
+
 ## v6.3 (December 2026)
 - Merge-Ready Spark: subtle pulsing hairline arc between nearby same-tier coins (still 100% manual merge).
 - Era transition banner (1.8s) and compact Run Stats strip (Merges, Best Combo, Rings, Challenges) in Settings.

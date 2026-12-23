@@ -7,7 +7,7 @@ const VMAX = 1150;
 export class World {
   constructor(m) {
     this.m = m; this.coins = []; this.pads = []; this.t = 0; this.nid = 1;
-    this.e = 0.88; this.padBoost = 1; this.resOn = false; this.on = () => {};
+    this.e = 0.88; this.gravMul = 1; this.resOn = false; this.on = () => {};
     this.segs = m.segs || []; this.posts = m.posts || [];
     this.spin = (m.spinners || []).map((s) => ({ ...s, ang: s.phase || 0, x1: 0, y1: 0, x2: 0, y2: 0 }));
     this.fans = m.fans || []; this.gates = m.gates || []; this.rgates = m.rgates || [];
@@ -56,7 +56,7 @@ export class World {
     for (let i = 0; i < n; i++) {
       const c = coins[i]; if (c.mg) continue;
       let ax = 0, ay = 0;
-      const gf = this.resOn ? 0.72 : 1;
+      const gf = (this.resOn ? 0.72 : 1) * this.gravMul;
       if (this.radial) { const A = this.gc.a || 0, py = c.y < this.gc.cy - A ? this.gc.cy - A : c.y > this.gc.cy + A ? this.gc.cy + A : c.y; const dx = this.gc.cx - c.x, dy = py - c.y, d = Math.hypot(dx, dy) || 1; ax = dx / d * this.g * gf; ay = dy / d * this.g * gf; }
       else ay = this.g * this.gs * gf;
       if (this.resOn) { const cx = this.view.x + this.view.w / 2, cy = this.view.y + this.view.h * 0.5, dx = cx - c.x, dy = cy - c.y, d = Math.hypot(dx, dy) || 1; ax += (-dy / d * 190 + dx / d * 55); ay += (dx / d * 190 + dy / d * 55); }
@@ -126,7 +126,7 @@ export class World {
     const vn = (c.vx - sx) * nx + (c.vy - sy) * ny;
     if (vn < 0) {
       const imp = -vn; let out = imp * e;
-      if (kind === 'pad') out = Math.max(imp * (1.12 + (this.padBoost - 1) * 0.35), 520 * this.padBoost);
+      if (kind === 'pad') out = Math.max(imp * 1.12, 520);
       else if (e > 1) out = Math.max(out, this.minB * 1.25);
       else if (kind === 'spin') out = Math.max(imp * 0.95, 220);
       else if (imp > 22 && out < this.minB) out = this.minB;

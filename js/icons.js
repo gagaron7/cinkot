@@ -49,7 +49,7 @@ const P = {
   play: '<path d="M8 5.5v13l10.5-6.5z" class="d"/>',
   res: '<circle cx="12" cy="12" r="3.2" class="d"/><circle cx="12" cy="12" r="6.8" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="9.8" stroke-dasharray="2 4"/>',
   ring: '<ellipse cx="12" cy="12" rx="9" ry="5" transform="rotate(-24 12 12)" class="d"/><circle cx="12" cy="12" r="2.2" class="f"/>',
-  impulse: '<path d="M12 19V5M7 10l5-5 5 5"/><path d="M6 19h12" stroke-dasharray="2.5 2.5"/>',
+  drop: '<path d="M12 5v14M7 14l5 5 5-5"/><path d="M6 5h12" stroke-dasharray="2.5 2.5"/>',
   spark2: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.8 2.8M15.2 15.2L18 18M18 6l-2.8 2.8M8.8 15.2L6 18"/><circle cx="12" cy="12" r="2.6" class="d"/>',
   mtier: '<circle cx="12" cy="14" r="6.5" class="d"/><path d="M12 16v-6M9.2 12.5L12 9.7l2.8 2.8"/><path d="M8 4.5h8"/>',
   // stroje
@@ -65,8 +65,8 @@ const P = {
   m9: '<path d="M12 12c-2-3-3.5-4.5-6-4.5a4.5 4.5 0 0 0 0 9c2.5 0 4-1.5 6-4.5s3.5-4.5 6-4.5a4.5 4.5 0 0 1 0 9c-2.5 0-4-1.5-6-4.5z" class="d"/>',
 };
 // mapování vylepšení/meta → ikona
-export const UPI = { hit: 'hit', crit: 'bolt', combo: 'combo', res: 'res', gold: 'spark', bounce: 'ball', padv: 'padup', ring: 'ring', zone: 'zone', impulse: 'impulse', cap: 'cube', golden: 'gcoin', spark: 'spark2', chain: 'chain', magnet: 'magnet' };
-export const MTI = { hit: 'weight', mult: 'mult', gold: 'spark', mres: 'res', pad: 'hammer', bounce: 'spring', skip: 'rocket', mring: 'ring', start: 'stack', cap: 'expand', coin: 'tag', mtier: 'mtier' };
+export const UPI = { hit: 'hit', crit: 'bolt', combo: 'combo', res: 'res', gold: 'spark', drop: 'drop', padv: 'padup', ring: 'ring', zone: 'zone', cwin: 'timer', cap: 'cube', golden: 'gcoin', spark: 'spark2', chain: 'chain', magnet: 'magnet' };
+export const MTI = { hit: 'weight', mult: 'mult', gold: 'spark', mres: 'res', pad: 'hammer', mdrop: 'drop', skip: 'rocket', mring: 'ring', start: 'stack', cap: 'expand', coin: 'tag', mtier: 'mtier' };
 export function sprite() {
   let s = '<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>';
   for (const k in P) s += `<symbol id="i-${k}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[k].replace(/class="d"/g, 'fill="currentColor" fill-opacity=".2"').replace(/class="f"/g, 'fill="currentColor" stroke="none"')}</g></symbol>`;

@@ -1,5 +1,5 @@
 // Cinkot v6 – herní logika bez DOM (prohlížeč i headless simulace)
-import { MACHINES, TIERS, MAXT, UPS, META, ERAS, eraOf, CHALLENGES, metaCost, goalOf, machScale, buildMachine, VK, bounceE, REMOVED_UPS, REMOVED_META } from './data.js';
+import { MACHINES, TIERS, MAXT, UPS, META, ERAS, eraOf, CHALLENGES, metaCost, goalOf, machScale, buildMachine, VK, REMOVED_UPS, REMOVED_META } from './data.js';
 import { World } from './physics.js';
 
 export const DT = 1 / 120;
@@ -47,7 +47,7 @@ export class Engine {
     }
     s.padsN = Math.min(s.padsN, this.mach.pads.length);
     for (let i = 0; i < s.padsN; i++) this.w.addPad(this.mach.pads[i]);
-    this.applyBounce();
+    this.applyFlow();
     this.syncRings();
     this.syncEra(false);
     this.H('enter', m);
@@ -60,17 +60,19 @@ export class Engine {
   get sc() { return machScale(this.s.m); }
   get prestF() { return 1 + (this.s.prest || 0); }
   get bt() { return this.mach.bt; }
-  get bounceE() { return Math.min(0.95, bounceE(this.ul('bounce')) + 0.04 * this.ml('bounce')); }
-  applyBounce() {
-    const e = this.bounceE, f = clamp01((e - 0.15) / 0.75);
-    this.w.e = e; this.w.minB = Math.sqrt(2 * this.w.g * (5 + 50 * f));
-    this.w.padBoost = 1 + 0.05 * this.ul('padv') + 0.12 * this.ul('impulse');
+  applyFlow() {
+    // Original natural fixed restitution (0.88) & minB floor; Flow branch accelerates drop speed cleanly
+    this.w.e = 0.88;
+    this.w.minB = Math.sqrt(2 * this.w.g * 55);
+    this.w.gravMul = 1 + 0.08 * this.ul('drop') + 0.06 * this.ml('mdrop');
   }
   get ringCount() { return Math.min(3, 1 + (this.ul('ring') >= 2 ? 1 : 0) + this.ml('mring')); }
   get ringMul() { return 2 + 0.5 * this.ul('ring'); }
   get resDur() { return 6 + 1.5 * this.ul('res'); }
   get resMul() { return 2 + 0.3 * this.ul('res') + 0.15 * this.ml('mres'); }
-  get resChargeRate() { return 1 + 0.15 * this.ml('mres'); }
+  get resChargeRate() { return 1 + 0.15 * this.ml('mres') + 0.15 * this.ul('cwin'); }
+  get comboWin() { return 0.7 + 0.3 * this.ul('cwin'); }
+  get feverWin() { return 2.2 + 0.3 * this.ul('cwin'); }
   syncRings() {
     const n = this.ringCount, v = this.mach.view, cx = v.x + v.w / 2;
     const ys = [0.34, 0.58, 0.46];
@@ -121,7 +123,7 @@ export class Engine {
   bumpFever(n = 1) {
     this.fever = Math.min(30, this.fever + n);
     if (this.fever > (this.s.st.bestCombo || 0)) this.s.st.bestCombo = this.fever;
-    this.feverT = 2.2;
+    this.feverT = this.feverWin;
     this.bumpChal('combo', this.fever);
   }
   syncEra(announce = true) {
@@ -185,16 +187,16 @@ export class Engine {
   onW(t, a, b, c, d, e, f) {
     if (t === 'hit') {
       const co = a, kind = d, spd = e, o = f;
-      const sf = Math.max(0.45, Math.min(2.5, (0.4 + spd / 500) * (1 + 0.12 * this.ul('impulse'))));
+      const sf = Math.max(0.45, Math.min(2.2, 0.4 + spd / 500));
       let v;
       if (kind === 'coin') v = (this.coinVal(co) + this.coinVal(o)) * 0.25 * sf * this.magMul;
       else { v = this.coinVal(co) * sf; if (kind === 'pad') v *= this.padMul; else if (kind === 'bumper' || kind === 'sun') v *= 2 * this.zoneMul; else if (kind === 'spin') v *= this.zoneMul; }
       // kombo: rychlé nárazy jedné mince za sebou
       const cb = this.ul('combo'), now = this.s.playT; let combo = 0;
-      if (now - (co.lh || -9) < 0.7) co.cs = Math.min(5, (co.cs || 0) + 1); else co.cs = 0;
+      if (now - (co.lh || -9) < this.comboWin) co.cs = Math.min(5, (co.cs || 0) + 1); else co.cs = 0;
       co.lh = now; if (cb && co.cs) { combo = co.cs; v *= 1 + 0.1 * cb * co.cs; }
       let crit = false; const cl = this.ul('crit'); if (cl && kind !== 'coin' && Math.random() < cl * 0.05) { v *= 5; crit = true; }
-      this.chargeRes(kind === 'pad' ? 1.5 : 0.45);
+      this.chargeRes(kind === 'pad' ? (1.5 + 0.2 * this.ul('padv')) : 0.45);
       if (kind === 'pad') { this.bumpChal('pad', 1); this.bumpFever(1); }
       this.earn(v, b, c, kind, co, crit, combo);
     } else if (t === 'laser') { const v = this.coinVal(a) * d * this.zoneMul; this.earn(v, b, c, 'laser', a); this.H('laser', b, c, v); }
@@ -253,7 +255,7 @@ export class Engine {
   }
   buyUp(id) {
     if (this.upState(id) !== 'ok') return false;
-    this.s.cash -= this.upCost(id); this.s.buys++; this.s.up[id] = this.ul(id) + 1; if (id === 'bounce' || id === 'padv' || id === 'impulse') this.applyBounce(); if (id === 'ring') this.syncRings(); this.H('buyup', id); return true;
+    this.s.cash -= this.upCost(id); this.s.buys++; this.s.up[id] = this.ul(id) + 1; if (id === 'drop') this.applyFlow(); if (id === 'ring') this.syncRings(); this.H('buyup', id); return true;
   }
   metaCostOf(id) { const n = META.find((x) => x.id === id); return metaCost(n, this.ml(id)); }
   metaCan(id) {
@@ -262,7 +264,7 @@ export class Engine {
     if (id === 'skip' && this.s.best < l + 1) return 'best';
     return this.s.cores >= metaCost(n, l) ? 'ok' : 'cost';
   }
-  buyMeta(id) { if (this.metaCan(id) !== 'ok') return false; this.s.cores -= this.metaCostOf(id); this.s.meta[id] = this.ml(id) + 1; if (id === 'mring') this.syncRings(); if (id === 'bounce') this.applyBounce(); this.H('buymeta', id); return true; }
+  buyMeta(id) { if (this.metaCan(id) !== 'ok') return false; this.s.cores -= this.metaCostOf(id); this.s.meta[id] = this.ml(id) + 1; if (id === 'mring') this.syncRings(); if (id === 'mdrop') this.applyFlow(); this.H('buymeta', id); return true; }
 
   coresGain() {
     const s = this.s; let g = 0;
@@ -371,7 +373,13 @@ export function loadState(raw) {
           for (const id in REMOVED_META) { const l = (s.meta && s.meta[id]) || 0, [bs, g] = REMOVED_META[id]; for (let i = 0; i < l; i++) cores += Math.ceil(bs * Math.pow(g, i)); if (s.meta) delete s.meta[id]; }
           for (const u of UPS) if (s.up[u.id] > u.max) s.up[u.id] = u.max;
           s.cash += cash; s.cores += cores; s.v = 6; s._refund = { cash, cores };
-        } else if (o.v === 5) { s.v = 6; }
+        } else {
+          // Cleanly migrate v5/v6.x saves: remove legacy bounce/impulse upgrades and refund silently
+          const sc = machScale(s.m || 0) * P.upS * (1 + (s.prest || 0));
+          for (const id of ['bounce', 'impulse']) { const l = (s.up && s.up[id]) || 0; if (l) { const [bs, g] = REMOVED_UPS[id]; for (let i = 0; i < l; i++) s.cash += Math.ceil(bs * sc * Math.pow(g, i)); delete s.up[id]; } }
+          if (s.meta && s.meta.bounce) { const l = s.meta.bounce, [bs, g] = REMOVED_META.bounce; for (let i = 0; i < l; i++) s.cores += Math.ceil(bs * Math.pow(g, i)); delete s.meta.bounce; }
+          s.v = 6;
+        }
       }
       else if (o && o.v === 1) {
         // v1 → v2: nová ekonomika, postup ve strojích se resetuje; sbírka, nastavení a statistiky zůstávají, jádra se vrací

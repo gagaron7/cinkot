@@ -1,7 +1,7 @@
 {
   "name": "Cinkot — Orbital Coin Drop",
   "short_name": "Cinkot",
-  "description": "Idle physics game: coins bounce, every hit pays. Merge, build pads and conquer the universe.",
+  "description": "Idle physics game: coins drop, every hit pays. Merge, build pads and conquer the universe.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

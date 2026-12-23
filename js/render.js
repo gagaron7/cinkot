@@ -267,7 +267,7 @@ export class Renderer {
     }
     // Combo Fever orbital arc (combo >= 5)
     if (eng.fever >= 5 && eng.feverT > 0) {
-      const v = m.view, cx = v.x + v.w / 2, cy = v.y + 34, fp = Math.min(1, eng.feverT / 2.2);
+      const v = m.view, cx = v.x + v.w / 2, cy = v.y + 34, fp = Math.min(1, eng.feverT / (eng.feverWin || 2.2));
       const col = eng.fever >= 12 ? '#ff8be8' : '#ffc65c';
       g.save();
       g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 24, Math.PI * 0.15, Math.PI * 0.85); g.stroke();

@@ -65,7 +65,7 @@ export const MACHINES = [
     bg: ['#2a3350', '#161c30'], accent: '#7fb2ff',
     segs: box(50, 310, 30, 450),
     pads: [{ x: 108, y: 385, a: -0.35, len: 54 }, { x: 252, y: 345, a: 0.35, len: 54 }, { x: 180, y: 300, a: 0, len: 54 }, { x: 105, y: 235, a: 0.3, len: 54 }, { x: 255, y: 205, a: -0.3, len: 54 }, { x: 180, y: 155, a: 0, len: 54 }, { x: 100, y: 120, a: -0.25, len: 46 }, { x: 260, y: 110, a: 0.25, len: 46 }],
-    intro: 'Your first mint. One cozy shaft, a few coins. Every bounce pays.',
+    intro: 'Your first mint. One cozy shaft, a few coins. Every hit pays.',
     gmul: 1,
   },
   {
@@ -188,8 +188,7 @@ export const goalOf = (m, stage = 0) => GOALS[m] * machScale(m) * Math.pow(4, st
 
 // ---------- strom vylepšení stroje (resetuje se s každým strojem) ----------
 // 3 větve: col 0 = Příjmy, col 1 = Odrazy a podložky, col 2 = Schopnosti mincí
-export const BRANCHES = [{ id: 'inc', name: 'Income', ico: 'hit' }, { id: 'pad', name: 'Bounce', ico: 'padup' }, { id: 'coin', name: 'Coins', ico: 'gcoin' }];
-export const bounceE = (l) => 0.15 + 0.075 * l; // 15 % → 90 %
+export const BRANCHES = [{ id: 'inc', name: 'Income', ico: 'hit' }, { id: 'flow', name: 'Flow', ico: 'ring' }, { id: 'coin', name: 'Coins', ico: 'gcoin' }];
 export const ERAS = [
   { name: 'Metal Era', minT: 0, col: '#7fb2ff', glow: 'rgba(127,178,255,0)' },
   { name: 'Crystal Era', minT: 4, col: '#58f0b8', glow: 'rgba(56,232,176,0.14)' },
@@ -204,11 +203,11 @@ export const UPS = [
   { id: 'combo', name: 'Combo', col: 0, row: 2, req: 'crit', unlock: 1, max: 5, base: 650, g: 2.8, v: (l) => 'max ×' + (1 + 0.5 * l).toFixed(1), d: 'Rapid back-to-back hits pay more and more (up to 5 in a row).' },
   { id: 'res', name: 'Resonance', col: 0, row: 3, req: 'combo', unlock: 1, max: 5, base: 900, g: 2.7, v: (l) => (6 + l * 1.5).toFixed(0) + 's · ×' + (2 + 0.3 * l).toFixed(1), d: 'Longer, stronger Resonance with a bigger bonus per merge.' },
   { id: 'gold', name: 'Golden Token', col: 0, row: 4, req: 'res', unlock: 2, max: 5, base: 1400, g: 2.8, v: (l) => Math.round(70 * Math.pow(0.8, l)) + ' s', d: 'The golden token (×3 frenzy) shows up more often.' },
-  { id: 'bounce', name: 'Bounciness', col: 1, row: 0, unlock: 0, max: 10, base: 45, g: 2.05, v: (l) => Math.round(bounceE(l) * 100) + ' %', d: 'Coins barely bounce at first. More bounce, more hits, more cash.' },
-  { id: 'padv', name: 'Pad Power', col: 1, row: 1, req: 'bounce', unlock: 0, max: 8, base: 210, g: 2.6, v: (l) => '×' + (2 + 0.6 * l).toFixed(1), d: 'Pad hits pay more and launch coins harder.' },
-  { id: 'ring', name: 'Multiplier Rings', col: 1, row: 2, req: 'padv', unlock: 0, max: 6, base: 480, g: 2.6, v: (l) => '×' + (2 + 0.5 * l).toFixed(1) + (l >= 2 ? ' (2)' : ''), d: 'Orbiting rings multiply every coin that flies through and charge Resonance.' },
+  { id: 'drop', name: 'Fast Drop', col: 1, row: 0, unlock: 0, max: 8, base: 55, g: 2.1, v: (l) => '+' + (l * 8) + ' %', d: 'Coins fall and settle faster for brisker collisions.' },
+  { id: 'padv', name: 'Pad Power', col: 1, row: 1, req: 'drop', unlock: 0, max: 8, base: 210, g: 2.6, v: (l) => '×' + (2 + 0.6 * l).toFixed(1), d: 'Pad hits pay more and charge Resonance faster.' },
+  { id: 'ring', name: 'Ring Boost', col: 1, row: 2, req: 'padv', unlock: 0, max: 6, base: 480, g: 2.6, v: (l) => '×' + (2 + 0.5 * l).toFixed(1) + (l >= 2 ? ' (2)' : ''), d: 'Wider, stronger orbiting rings multiply coin passes and charge Resonance.' },
   { id: 'zone', name: 'Zone Amplifier', col: 1, row: 3, req: 'ring', unlock: 2, max: 6, base: 850, g: 2.7, v: (l) => '×' + (1 + 0.4 * l).toFixed(1), d: 'Gates, bumpers, lasers, portals, rings and the hole pay more.' },
-  { id: 'impulse', name: 'Bounce Impulse', col: 1, row: 4, req: 'zone', unlock: 3, max: 5, base: 1300, g: 2.7, v: (l) => '+' + (l * 12) + ' %', d: 'Pads and bumpers fire coins harder, with a speed bonus.' },
+  { id: 'cwin', name: 'Combo Window', col: 1, row: 4, req: 'zone', unlock: 3, max: 5, base: 1250, g: 2.7, v: (l) => '+' + (l * 0.3).toFixed(1) + ' s', d: 'Longer combo window and faster Resonance charge from every chain.' },
   { id: 'cap', name: 'Capacity', col: 2, row: 0, unlock: 0, max: 10, base: 140, g: 2.3, v: (l) => String(10 + l * 3), d: 'More coins in the shaft at once.' },
   { id: 'golden', name: 'Golden Coin', col: 2, row: 1, req: 'cap', unlock: 0, max: 6, base: 280, g: 2.6, v: (l) => (l * 7) + ' %', d: 'Chance a new coin is golden and pays ×3 forever.' },
   { id: 'spark', name: 'Chain Sparks', col: 2, row: 2, req: 'golden', unlock: 1, max: 5, base: 560, g: 2.7, v: (l) => (3 + l * 2) + ' sparks', d: 'Merging fires sparks that charge Resonance and pay an instant bonus.' },
@@ -223,8 +222,8 @@ export const META = [
   { id: 'gold', col: 0, row: 2, name: 'Gold Rush', max: 5, base: 4, g: 1.8, req: 'mult', v: (l) => '+' + l * 4 + ' s', d: 'Longer frenzy, more frequent tokens.' },
   { id: 'mres', col: 0, row: 3, name: 'Eternal Resonance', max: 5, base: 6, g: 2.0, req: 'gold', v: (l) => '+' + l * 15 + ' %', d: 'Resonance charges faster and pays more, forever.' },
   { id: 'pad', col: 1, row: 0, name: 'Quick Build', max: 5, base: 3, g: 1.8, v: (l) => '−' + l * 10 + ' %', d: 'Cheaper pads.' },
-  { id: 'bounce', col: 1, row: 1, name: 'Springy Coins', max: 5, base: 4, g: 1.8, req: 'pad', v: (l) => '+' + l * 4 + ' %', d: 'Higher bounciness from the start.' },
-  { id: 'skip', col: 1, row: 2, name: 'Rocket Start', max: 6, base: 6, g: 2.2, req: 'bounce', v: (l) => 'machine ' + (l + 1), d: 'New runs start in a later machine (once you have reached it).' },
+  { id: 'mdrop', col: 1, row: 1, name: 'Swift Gravity', max: 5, base: 4, g: 1.8, req: 'pad', v: (l) => '+' + l * 6 + ' %', d: 'Faster coin drop and brisker collisions from the start.' },
+  { id: 'skip', col: 1, row: 2, name: 'Rocket Start', max: 6, base: 6, g: 2.2, req: 'mdrop', v: (l) => 'machine ' + (l + 1), d: 'New runs start in a later machine (once you have reached it).' },
   { id: 'mring', col: 1, row: 3, name: 'Ring Aura', max: 2, base: 8, g: 2.4, req: 'skip', v: (l) => '+' + l, d: 'An extra orbiting ring from the start.' },
   { id: 'start', col: 2, row: 0, name: 'Generous Start', max: 5, base: 3, g: 1.7, v: (l) => '+' + l, d: 'Free coins at the start of each machine.' },
   { id: 'cap', col: 2, row: 1, name: 'Bigger Machine', max: 6, base: 3, g: 1.7, req: 'start', v: (l) => '+' + l * 3, d: 'More coin capacity in every machine.' },
@@ -232,8 +231,8 @@ export const META = [
   { id: 'mtier', col: 2, row: 3, name: 'Higher Start Tier', max: 5, base: 7, g: 2.1, req: 'coin', v: (l) => (l * 12) + ' %', d: 'Chance a new coin spawns one tier higher.' },
 ];
 // odebraná vylepšení (refund při migraci na v5)
-export const REMOVED_UPS = { amerge: [600, 3], aspawn: [900, 3], mdisc: [900, 3] };
-export const REMOVED_META = { auto: [6, 2.0], off: [3, 1.8] };
+export const REMOVED_UPS = { amerge: [600, 3], aspawn: [900, 3], mdisc: [900, 3], bounce: [45, 2.05], impulse: [1300, 2.7] };
+export const REMOVED_META = { auto: [6, 2.0], off: [3, 1.8], bounce: [4, 1.8] };
 export const metaCost = (n, l) => Math.ceil(n.base * Math.pow(n.g, l));
 
 export const CHALLENGES = [
